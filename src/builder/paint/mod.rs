@@ -29,6 +29,7 @@ pub fn run(sg: &SceneGraph) -> Scene {
                 z,
             } => {
                 let style = FillStrokeStyle {
+                    blend: None,
                     fill: fill.clone(),
                     stroke: stroke.clone(),
                 };
@@ -89,6 +90,7 @@ fn run_item(item: &SceneItem) -> Option<SceneNode> {
             z,
         } => {
             let style = FillStrokeStyle {
+                blend: None,
                 fill: fill.clone(),
                 stroke: stroke.clone(),
             };
@@ -194,6 +196,7 @@ fn run_edge_nodes(
         SceneNode::new(Element::Path {
             path: path_to_bezpath(path),
             style: FillStrokeStyle {
+                blend: None,
                 fill: None,
                 stroke: Some(stroke.clone()),
             },
@@ -269,10 +272,12 @@ fn arrow_element(
     let py = ux;
     let size = 8.0;
     let hollow = FillStrokeStyle {
+        blend: None,
         fill: None,
         stroke: Some(stroke.clone()),
     };
     let solid = FillStrokeStyle {
+        blend: None,
         fill: Some(Fill::Solid(stroke.color)),
         stroke: Some(stroke.clone()),
     };

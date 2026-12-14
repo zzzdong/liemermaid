@@ -17,7 +17,7 @@ categories = ["visualization", "parser-implementations", "rendering"]
 [dependencies]
 anyhow = "1.0"
 clap = { version = "4", features = ["derive"] }
-lievisual = "0.3"
+lievisual = "0.4"
 serde = { version = "1", features = ["derive"], optional = true }
 thiserror = "2"
 winnow = "1.0.4"

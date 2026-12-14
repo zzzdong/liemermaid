@@ -160,6 +160,7 @@ mod tests {
         s.push(Element::rect(
             Rect::new(0.0, 0.0, 100.0, 100.0),
             FillStrokeStyle {
+                blend: None,
                 fill: None,
                 stroke: Some(Stroke::new(Color::BLACK, 20.0)),
             },
