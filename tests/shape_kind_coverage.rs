@@ -6,7 +6,7 @@
 
 use liemermaid::builder::ir::common::{ArrowKind, ArrowSpec};
 use liemermaid::builder::ir::geograph::{GGEdge, GGNode, Geograph};
-use liemermaid::builder::ir::scenegraph::{SceneItem, StyleIntent};
+use liemermaid::builder::ir::scenegraph::SceneItem;
 use liemermaid::builder::ir::shape::{EdgeEnds, ShapeGeometry, ShapeKind};
 use liemermaid::builder::ir::unigraph::EdgeKind;
 use liemermaid::builder::materialize;
@@ -39,6 +39,7 @@ fn gg_with(shape: ShapeKind) -> Geograph {
             Point::new(90.0, 50.0),
         ]),
         label_text: None,
+        label: None,
         label_anchor: None,
         kind: EdgeKind::Flow,
         arrow: ArrowSpec {
@@ -51,6 +52,7 @@ fn gg_with(shape: ShapeKind) -> Geograph {
         cardinality_text: (None, None),
     };
     liemermaid::builder::ir::geograph::Geograph {
+        family: liemermaid::builder::ir::unigraph::GraphFamily::Directed,
         size: Size::new(100.0, 100.0),
         background: lievisual::geometry::Color::WHITE,
         nodes: vec![node],
@@ -87,7 +89,7 @@ fn all_shape_kinds_materialize_and_paint_without_panic() {
     for &kind in &kinds {
         let gg = gg_with(kind);
         // materialize 不 panic，且产出 1 形状项 + 1 边项。
-        let sg = materialize::run(&gg, &StyleIntent::default());
+        let sg = materialize::run(&gg);
         let shapes = sg
             .items
             .iter()
@@ -120,7 +122,7 @@ fn edge_with_arrow_yields_polyline_plus_marker() {
     // 带 Arrow 终端的边：paint 应把单条 Edge 展开为 Group（折线 polyline + 箭头三角）。
     // 此时 scene.nodes = [形状节点, 边 Group 节点] = 2。
     let gg = gg_with(ShapeKind::Rectangle);
-    let sg = materialize::run(&gg, &StyleIntent::default());
+    let sg = materialize::run(&gg);
     let scene = paint::run(&sg);
     // 形状（1）+ 带箭头边（被 Group 包裹，算 1 个节点）= 2。
     assert_eq!(
@@ -163,7 +165,7 @@ fn each_shape_kind_produces_distinct_geometry_variant() {
     ];
     for (kind, pred) in expectations {
         let gg = gg_with(kind);
-        let sg = materialize::run(&gg, &StyleIntent::default());
+        let sg = materialize::run(&gg);
         let geom = sg.items.iter().find_map(|i| match i {
             SceneItem::Shape { geometry, .. } => Some(geometry),
             _ => None,

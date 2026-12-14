@@ -7,7 +7,7 @@ use lievisual::geometry::{Point, Rect, Size};
 
 use super::common::*;
 use super::shape::*;
-use super::unigraph::EdgeKind;
+use super::unigraph::{EdgeKind, GraphFamily};
 
 /// 路由段：直线或三次贝塞尔。
 ///
@@ -198,6 +198,9 @@ pub fn line_route(points: &[Point]) -> RoutePath {
 /// 几何图（纯几何 + 已测量尺寸）。
 #[derive(Debug, Clone, Default)]
 pub struct Geograph {
+    /// 图家族（从 UG 透传）。materialize 据此一次分派到对应绘制器，
+    /// 不再靠扫描节点详情猜测图类型。
+    pub family: GraphFamily,
     pub size: Size,
     pub background: lievisual::geometry::Color,
     pub nodes: Vec<GGNode>,
@@ -264,6 +267,8 @@ pub struct GGEdge {
     pub route: RoutePath,
     /// 边标签文本（供 materialize 绘制边标签；已在 measure 阶段测量为 `label`）。
     pub label_text: Option<String>,
+    /// 边标签的已测量排版结果（measure 阶段产出），materialize 复用它定位文本。
+    pub label: Option<MeasuredLabel>,
     /// 边标签放置点（路由阶段已为标签预留空间）。
     pub label_anchor: Option<Point>,
     pub kind: EdgeKind,

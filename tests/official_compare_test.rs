@@ -32,6 +32,9 @@ const GOLDEN_DIR: &str = "tests/golden/golden";
 /// `tests/golden/golden/` 是 mermaid-cli 的构建产物（不提交）；开发者需要时运行
 /// `node tests/golden/generate_golden.js` 生成。缺失时本测试跳过官方对比，
 /// 避免新克隆的仓库 / CI 因缺少产物而失败。
+///
+/// 设置 `LIEMERMAID_REQUIRE_GOLDEN=1`（CI 可用）后，缺基线会直接失败而不是跳过，
+/// 防止「对比测试静默不跑」被误当成通过。
 fn golden_available() -> bool {
     fs::read_dir(GOLDEN_DIR)
         .ok()
@@ -39,6 +42,16 @@ fn golden_available() -> bool {
         .flatten()
         .flatten()
         .any(|e| e.path().extension().is_some_and(|ext| ext == "svg"))
+}
+
+/// 缺基线时：未显式要求则跳过，`LIEMERMAID_REQUIRE_GOLDEN` 有值时失败。
+fn require_golden_baselines(context: &str) {
+    assert!(
+        golden_available(),
+        "{context}: 缺少官方 golden 基线（{GOLDEN_DIR}）。\
+         运行 `cd tests/golden && node generate_golden.js` 生成，\
+         或去掉 LIEMERMAID_REQUIRE_GOLDEN 以跳过官方对比。"
+    );
 }
 
 /// 加载并解析 catalog.json 得到用例列表。
@@ -71,9 +84,13 @@ fn default_true() -> bool {
 #[test]
 fn official_semantic_compare() {
     if !golden_available() {
+        if std::env::var_os("LIEMERMAID_REQUIRE_GOLDEN").is_some() {
+            require_golden_baselines("official_semantic_compare");
+        }
         println!(
             "official_semantic_compare: no golden baselines under {GOLDEN_DIR}; skipping. \
-             Run `cd tests/golden && node generate_golden.js` to enable official comparison."
+             Run `cd tests/golden && node generate_golden.js` to enable official comparison \
+             (set LIEMERMAID_REQUIRE_GOLDEN=1 to make this a hard failure)."
         );
         return;
     }

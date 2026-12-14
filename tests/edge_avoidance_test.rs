@@ -14,8 +14,7 @@ fn render_gg(src: &str) -> liemermaid::builder::ir::geograph::Geograph {
     let diagram = liemermaid::MermaidParser::parse_mermaid(src).expect("parse");
     let ug = extract::run(&diagram).expect("extract");
     let ug = measure::measure_all(ug);
-    let (gg, _) = layout::engine::run(&ug).expect("layout");
-    gg
+    layout::engine::run(&ug)
 }
 
 /// 点是否在节点形状内部（含 margin 收缩，边界接触不算碰撞）。

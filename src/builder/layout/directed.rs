@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use crate::ast::Direction;
+use crate::builder::ir::common::Direction;
 use crate::builder::ir::{common::NodeId, unigraph::Unigraph};
 
 use super::crossing::{LayerEdge, minimize_crossings};
@@ -54,14 +54,15 @@ fn detect_back_edges(ug: &Unigraph) -> std::collections::HashSet<(NodeId, NodeId
         while let Some(top) = stack.last() {
             let top_node = top.clone();
             let idx = iter_idx.entry(top_node.clone()).or_insert(0);
-            let neighbors = adj.get(top).cloned().unwrap_or_default();
-            if *idx >= neighbors.len() {
+            // 只借用邻接表取长度与下一个邻居，避免每步克隆整个邻接向量。
+            let degree = adj.get(&top_node).map_or(0, |v| v.len());
+            if *idx >= degree {
                 // 完成节点 top。
                 color.insert(top_node.clone(), 2);
                 stack.pop();
                 continue;
             }
-            let v = neighbors[*idx].clone();
+            let v = adj[&top_node][*idx].clone();
             *idx += 1;
             match color.get(&v).copied().unwrap_or(0) {
                 1 => {
@@ -177,7 +178,6 @@ mod tests {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::default(),
-            style_ref: StyleRef::default(),
             constraint: NodeConstraint::default(),
             detail: NodeDetail::None,
         }

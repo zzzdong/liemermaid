@@ -120,8 +120,8 @@ fn state_end_to_end_renders_without_panic() {
     let diagram = parse(src);
     let ug = extract::run(&diagram).expect("extract failed");
     let ug = measure::measure_all(ug);
-    let (gg, style) = engine::run(&ug).expect("layout failed");
-    let sg = materialize::run(&gg, &style);
+    let gg = engine::run(&ug);
+    let sg = materialize::run(&gg);
     let scene = paint::run(&sg);
     assert!(!scene.nodes.is_empty(), "state 渲染应产出图元");
     // 5 节点（每个节点有形状；EndDot/DoubleCircle 双环产生 2 个 shape） + 4 边
@@ -188,7 +188,7 @@ fn state_composite_inner_stars_become_dots_and_edges() {
 
     // 端到端渲染不 panic。
     let ug = measure::measure_all(ug);
-    let (gg, style) = engine::run(&ug).expect("layout failed");
-    let sg = materialize::run(&gg, &style);
+    let gg = engine::run(&ug);
+    let sg = materialize::run(&gg);
     assert!(!paint::run(&sg).nodes.is_empty(), "复合状态渲染应产出图元");
 }

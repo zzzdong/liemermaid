@@ -19,7 +19,7 @@ use crate::{
         common::{
             ArrowKind, ArrowSpec, DiagramMeta, EdgePriority, LabelOrMeasured, LabelSpec, LineKind,
             NodeConstraint, NodeDetail, NodeKind, NodeRole, PortHint, PortSet, RoutingHint,
-            SequenceNotePlacement, SizeHint, StyleRef,
+            SequenceNotePlacement, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, SequenceRow, UGEdge, UGNode, Unigraph},
@@ -89,7 +89,6 @@ fn ensure_participant(
         }),
         ports: PortSet::default(),
         size_hint: SizeHint::ByText,
-        style_ref: StyleRef::NodeDefault,
         constraint: NodeConstraint::Free,
         detail: NodeDetail::None,
     });
@@ -169,7 +168,6 @@ fn collect_items(
                     }),
                     ports: PortSet::default(),
                     size_hint: SizeHint::ByText,
-                    style_ref: StyleRef::NodeDefault,
                     constraint: NodeConstraint::Free,
                     detail: NodeDetail::SequenceNote {
                         text: n.text.clone(),
@@ -249,7 +247,7 @@ pub fn extract_sequence(seq: &SequenceDiagram) -> Unigraph {
 
     Unigraph {
         family: GraphFamily::Sequence,
-        direction: crate::ast::Direction::LR,
+        direction: crate::builder::ir::Direction::LR,
         nodes,
         edges,
         subgraphs: Vec::new(),

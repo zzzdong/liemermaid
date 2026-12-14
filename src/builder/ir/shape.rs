@@ -75,12 +75,10 @@ pub enum ShapeGeometry {
 pub enum EdgeEnds {
     #[default]
     None,
+    /// 实心三角（flowchart / state 箭头）。
     Arrow,
     Circle,
     Cross,
-    Both,
-    MultiCircle,
-    MultiCross,
     /// 空心三角（class 继承 `A <|-- B`）。
     Triangle,
     /// 开口箭头（class 依赖 `-->` / 实现 `..>`）：官方 marker

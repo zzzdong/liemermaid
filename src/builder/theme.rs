@@ -7,17 +7,20 @@ use lievisual::Color;
 use lievisual::text::{TextAlign, TextBaseline, TextStyle};
 
 // ---- 渲染层级（SceneNode.z_index）----
-// 数值约定：背景 < 容器 < 数据图元 < 标签 < 标题。materialize 是唯一消费方。
+// 数值只决定同 z 的相对绘制顺序；materialize 是唯一消费方。实际用法：
+//   容器底（-1，materialize 内的局部常量） < Z_BACKGROUND(形状/生命线)
+//   < Z_SUBGRAPH(边/容器框/边标签底) < Z_GRID(轴线) < Z_SERIES(数据图元/普通标签)
+//   < Z_LABEL(类框/实体框标签) < Z_TITLE(图表标题)。
 
-/// 画布背景。
+/// 形状本体 / 参与者盒 / 生命线 / 容器标题。
 pub const Z_BACKGROUND: i32 = 0;
-/// 子图 / 复合状态等容器框（位于节点与边之下）。
+/// 边（含箭头）、容器框、边标签背景。
 pub const Z_SUBGRAPH: i32 = 5;
 /// 网格 / 参考线（如 timeline 轴线）。
 pub const Z_GRID: i32 = 10;
-/// 数据图元（节点、扇区、时间轴块）。
+/// 数据图元（节点文本、扇区、时间轴块等普通标签）。
 pub const Z_SERIES: i32 = 20;
-/// 节点 / 边标签。
+/// 结构化节点（类框 / 实体框）的文本标签。
 pub const Z_LABEL: i32 = 40;
 /// 图表标题。
 pub const Z_TITLE: i32 = 50;
@@ -33,8 +36,6 @@ pub const FONT_SIZE: f64 = 16.0;
 pub const LINE_HEIGHT: f64 = 1.5;
 // 官方默认 radius=5
 pub const NODE_RADIUS: f64 = 5.0;
-// Stadium 为跑道形：两端半圆直径 = 节点高度（半圆半径 = 半高），故不再用固定小圆角
-pub const STADIUM_RADIUS: f64 = 5.0;
 
 // ---- 节点尺寸（测量与绘制共用单一来源，对齐官方默认主题）----
 // 官方 mermaid 单栏节点包围盒 = 文本排版盒 + 各形状 padding（实测 golden）：
@@ -77,7 +78,6 @@ pub mod flowchart {
     pub const EDGE: Color = super::EDGE_COLOR; // #333333 与官方 lineColor 一致
     pub const SUBGRAPH_STROKE: Color = Color::new(170, 170, 51, 255); // #AAAA33 官方 cluster 边框
     pub const SUBGRAPH_FILL: Color = Color::new(255, 255, 222, 255); // #FFFFDE 官方 cluster 填充（淡黄）
-    pub const SUBGRAPH_TITLE: Color = Color::new(51, 51, 51, 255); // #333333
     /// 官方边标签背景：`.labelBkg{background-color:rgba(232,232,232,0.5)}`
     /// ——半透明浅灰（#e8e8e8 @ 0.5），不是纯白。
     pub const EDGE_LABEL_BG: Color = Color::new(232, 232, 232, 128);
@@ -90,8 +90,6 @@ pub mod state {
     pub const STROKE: Color = Color::new(147, 112, 219, 255); // #9370DB
     pub const TEXT: Color = super::TEXT_COLOR;
     pub const EDGE: Color = super::EDGE_COLOR;
-    pub const START_FILL: Color = Color::new(236, 236, 255, 255); // #ECECFF
-    pub const END_STROKE: Color = Color::new(147, 112, 219, 255); // #9370DB
     /// 官方 state 特殊节点（start 实心圆 / fork-join 横条）颜色：
     /// `.node circle.state-start{fill:#333333;stroke:#333333}`、
     /// `.node .fork-join{fill:#333333;stroke:#333333}`——深色，非紫色。
@@ -108,7 +106,6 @@ pub mod class {
     pub const TEXT: Color = Color::new(19, 19, 0, 255); // #131300
     pub const EDGE: Color = super::EDGE_COLOR;
     pub const SEPARATOR: Color = Color::new(147, 112, 219, 255); // #9370DB
-    pub const DIAMOND_FILL: Color = Color::new(147, 112, 219, 255); // #9370DB
     /// 官方 class 边标签背景：`.labelBkg{background:#ECECFF}`（**不透明**，与节点填充同色）。
     pub const EDGE_LABEL_BG: Color = Color::new(236, 236, 255, 255);
     /// 官方类图文本字号：继承根 `#my-svg{font-size:16px}`（foreignObject 行高 24 = 16×1.5）。
@@ -291,13 +288,11 @@ pub mod gitgraph {
         Color::new(50, 205, 50, 255),  // git7 酸橙绿 #32CD32
     ];
     pub const TEXT: Color = super::TEXT_COLOR;
-    pub const COMMIT_STROKE: Color = Color::new(255, 255, 255, 255);
 
     // 布局尺寸（横向布局，测量与绘制共用单一来源）
     pub const COMMIT_RADIUS: f64 = 10.0; // commit 圆点半径（对齐官方 circle r=10）
     pub const BRANCH_SPACING: f64 = 60.0; // 分支行间距（Y 方向）
     pub const COMMIT_SPACING: f64 = 70.0; // commit 间距（X 方向）
-    pub const LABEL_OFFSET: f64 = 20.0; // 标签偏移
     pub const LEFT_MARGIN: f64 = 120.0; // 左边距（留出分支标签空间）
     pub const TOP_MARGIN: f64 = 35.0; // 上边距
     pub const LINE_WIDTH: f64 = 4.0; // 连线宽度（加粗更醒目）

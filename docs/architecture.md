@@ -15,8 +15,9 @@ Mermaid 文本
   → lib.rs::scene_to_svg/png      SVG / vello_cpu PNG
 ```
 
-各层单向依赖：后一层不读取 AST，`paint` 不做图类型分支；颜色与线型只在
-`materialize` 查 `theme`。
+各层单向依赖：后一层不读取 AST（布局方向等类型由 IR 自有，AST 类型只在
+`extract` 边界转换），`paint` 不做图类型分支；颜色与线型只在 `materialize` 查
+`theme`。
 
 ## 解析层
 
@@ -34,11 +35,16 @@ Mermaid 文本
 | IR | 位置 | 内容 |
 |---|---|---|
 | AST | `ast` | 语法树，8 种图各自的节点/边/语句结构 |
-| UG | `builder::ir::unigraph` | 统一拓扑：节点、边、端口、容器成员、语义分类 |
-| GG | `builder::ir::geograph` | 几何：节点中心/尺寸、边路由段、容器包围盒 |
-| SG | `builder::ir::scenegraph` | 视觉自足：形状几何、填充/描边、文本布局 |
+| UG | `builder::ir::unigraph` | 统一拓扑：节点、边、端口、容器成员、语义分类、`GraphFamily` |
+| GG | `builder::ir::geograph` | 几何 + 图家族：节点中心/尺寸、边路由段、容器包围盒 |
+| SG | `builder::ir::scenegraph` | 视觉自足：形状几何、填充/描边、文本位置与样式 |
 
-`StyleIntent` 为后续可配置主题预留；当前 `materialize` 仍直接读取 `theme` 常量。
+`GraphFamily` 从 UG 透传到 GG，`materialize` 据此一次 `match` 分派到对应绘制器
+（pie / gitgraph / sequence / timeline / 通用节点边循环），不再扫描节点详情猜图类型。
+绘制器按家族拆成 `materialize::{directed, class, er, pie, gitgraph, sequence, timeline}`
+子模块，`materialize::mod` 只保留跨家族共享的文本定位与边样式辅助函数（与 `extract`
+的分模块方式同构）。
+视觉常量仍集中读取 `theme`（`builder::structured` 承载类框 / ER 框的共享尺寸公式）。
 
 ## 布局
 
@@ -70,9 +76,18 @@ Mermaid 文本
 
 ## 扩展指南
 
-- 新增图类型：`ast` → `parser` → `extract` → `materialize` 分派 →
+- 新增图类型：`ast` → `parser` → `extract`（设 `GraphFamily`）→ `engine` 家庭布局 →
+  `materialize` 在 `match gg.family` 中接入对应绘制器 →
   在 `official_compare_test`/golden 增加用例。
 - 新增节点形状：`ast::NodeShape` → `extract::flowchart::map_shape` →
-  `ShapeKind` → `measure::shape_padding` → `materialize::shape_to_geometry`。
+  `ShapeKind` → `measure::shape_padding` → `materialize::directed::shape_to_geometry`。
 - 新增语法语句：优先在对应 parser 的循环中加分支，未知语句保持跳过；
   若会改变语义，务必补 `tests/syntax_coverage_test.rs` 回归用例。
+
+## 测试与基线
+
+- `cargo test` 覆盖解析、语法回归、布局质量（不穿节点 / 同层对齐 / 不重叠）、
+  SVG/PNG 结构与病态输入。
+- 官方 golden 基线不入库（`tests/golden/golden/` 由 `node generate_golden.js` 本地生成），
+  缺失时 `official_compare_test` 跳过对比。设置 `LIEMERMAID_REQUIRE_GOLDEN=1`
+  可把「缺基线」变成硬失败，避免对比测试静默不跑。

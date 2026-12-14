@@ -125,17 +125,12 @@ fn measure_node_label(
     })
 }
 
-// 类框 / 实体框的尺寸常量（对齐官方 mermaid 类图）。
-const CLASS_PAD: f64 = 12.0;
-const ENTITY_PAD: f64 = 18.0;
-/// 类图成员 / 类名字号（官方 CSS: g.classGroup text{font-size:10px}）。
-const SMALL_FONT: f64 = theme::class::MEMBER_FONT_SIZE;
-/// 空栏占位高度（官方空类成员/方法栏各 18px）。
-const SECTION_MIN_H: f64 = 18.0;
-/// 成员/属性行高（16px 字号 × 1.5 行高）。
-const ATTR_LINE_H: f64 = 24.0;
-/// ER 实体属性 type 列与 name 列之间的间距。
-const ER_ATTR_GAP: f64 = 32.0;
+// 类框 / 实体框的尺寸常量与公式集中在 [`crate::builder::structured`]，
+// 与 materialize 共用同一来源（否则分隔线位置与整框高度会失配）。
+use crate::builder::structured::{
+    CLASS_PAD, ENTITY_PAD, ER_ATTR_GAP, SMALL_FONT, class_header_h, class_section_h,
+    entity_attrs_h, entity_header_h,
+};
 
 /// 结构化节点（类框 / 实体框）的多栏尺寸测量。
 ///
@@ -166,20 +161,11 @@ fn measure_structured_label(label: &LabelOrMeasured, detail: &NodeDetail) -> Lab
                     None,
                 )
             });
-            let header_h = header_layout.height
-                + 24.0
-                + ann_layout.as_ref().map(|l| l.height + 4.0).unwrap_or(0.0);
+            let header_h =
+                class_header_h(header_layout.height, ann_layout.as_ref().map(|l| l.height));
 
-            let attr_h = if attrs.is_empty() {
-                SECTION_MIN_H
-            } else {
-                attrs.len() as f64 * ATTR_LINE_H
-            };
-            let method_h = if methods.is_empty() {
-                SECTION_MIN_H
-            } else {
-                methods.len() as f64 * ATTR_LINE_H
-            };
+            let attr_h = class_section_h(attrs.len());
+            let method_h = class_section_h(methods.len());
 
             let mut max_w = header_layout.width + CLASS_PAD * 2.0;
             if let Some(al) = &ann_layout {
@@ -193,8 +179,8 @@ fn measure_structured_label(label: &LabelOrMeasured, detail: &NodeDetail) -> Lab
             (max_w, header_h + attr_h + method_h)
         }
         NodeDetail::Entity { attrs } => {
-            let header_h = header_layout.height + 20.0;
-            let attr_h = (attrs.len() as f64 * ATTR_LINE_H).max(18.0);
+            let header_h = entity_header_h(header_layout.height);
+            let attr_h = entity_attrs_h(attrs.len());
 
             // 属性分 type / name / constraint 三列（官方 ER 属性继承根字号 16px）。
             let attr_style = text_style(FONT_SIZE, TextAlign::Left, TextBaseline::Top);

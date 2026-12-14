@@ -16,6 +16,20 @@ pub mod timeline;
 
 use crate::builder::ir;
 
+/// AST 方向 → IR 方向。
+///
+/// IR 不依赖 `crate::ast`，两者只在 extract 边界转换一次。
+pub fn direction(d: crate::ast::Direction) -> ir::common::Direction {
+    use crate::ast::Direction as A;
+    match d {
+        A::TB => ir::common::Direction::TB,
+        A::TD => ir::common::Direction::TD,
+        A::BT => ir::common::Direction::BT,
+        A::RL => ir::common::Direction::RL,
+        A::LR => ir::common::Direction::LR,
+    }
+}
+
 /// 从任意 Diagram 提取统一拓扑图（UG）。
 ///
 /// 内部按 `diagram` 的图类型分派到具体 `extract_*` 实现。

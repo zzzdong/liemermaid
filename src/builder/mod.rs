@@ -4,6 +4,7 @@ pub mod layout;
 pub mod materialize;
 pub mod measure;
 pub mod paint;
+pub(crate) mod structured;
 pub mod theme;
 pub mod types;
 
@@ -27,9 +28,8 @@ pub fn build_diagram_with_config(
     // 全部图类型均已接入 extract，无旧管线降级分支。
     let ug = extract::run(diagram)?;
     let ug = measure::measure_all(ug);
-    let (gg, style) = layout::engine::run(&ug)
-        .map_err(|e| crate::error::DiagramError::RenderError(format!("layout failed: {e}")))?;
-    let sg = materialize::run(&gg, &style);
+    let gg = layout::engine::run(&ug);
+    let sg = materialize::run(&gg);
     let mut scene = paint::run(&sg);
     // 画布贴合内容（官方 mermaid 语义：`config` 是上限而非固定画布），具体尺寸由
     // [`lievisual::fit::fit_scene`] 据内容包围盒算出。

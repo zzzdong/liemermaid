@@ -12,7 +12,7 @@ use crate::{
         self,
         common::{
             ArrowKind, ArrowSpec, EdgePriority, LabelSpec, LineKind, NodeDetail, PortHint, PortSet,
-            SizeHint, StyleRef,
+            SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
@@ -127,7 +127,6 @@ pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            style_ref: StyleRef::NodeDefault,
             constraint: ir::common::NodeConstraint::Free,
             detail: NodeDetail::Class {
                 annotation: cls.annotation.clone(),
@@ -154,7 +153,6 @@ pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
                     }),
                     ports: PortSet::default(),
                     size_hint: SizeHint::ByText,
-                    style_ref: StyleRef::NodeDefault,
                     constraint: ir::common::NodeConstraint::Free,
                     detail: NodeDetail::Class {
                         annotation: None,
@@ -205,7 +203,7 @@ pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
 
     Unigraph {
         family: ir::unigraph::GraphFamily::Grid,
-        direction: crate::ast::Direction::TB,
+        direction: crate::builder::ir::Direction::TB,
         nodes,
         edges,
         subgraphs: Vec::new(),

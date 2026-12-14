@@ -3,16 +3,15 @@
 //! 编排：`extract` 产出的 UG → `directed::sugiyama_layers`（分层 + 降交叉 + 方向反转）
 //! → 按 `direction` 做主轴坐标分配 → 端口解析 → 直线边路由（P1.2 升级为正交路由）。
 //!
-//! 产出 `(Geograph, StyleIntent)`：几何与视觉意图在 layout 结束时分离，
-//! 使 UG 可在此后 drop，materialize / paint 不持有 UG 引用。
+//! 产出 [`Geograph`]（几何已定、边已路由），UG 可在此后 drop，
+//! materialize / paint 不持有 UG 引用。
 
 use std::collections::{HashMap, HashSet};
 
 use lievisual::geometry::Point;
 
-use crate::ast::Direction;
 use crate::builder::ir::{
-    self, StyleIntent,
+    self,
     common::*,
     geograph::{GGContainer, GGEdge, GGNode, Geograph},
     shape::ShapeKind,
@@ -24,7 +23,8 @@ use crate::builder::theme;
 /// 层间（主轴）间距，对齐官方 mermaid 的 `rankSpacing: 50`
 /// （golden 实测：`flowchart__chain` 节点中心 y = 35 / 139 / 243，间隔 104 = 节点高 54 + 50）。
 const LAYER_GAP: f64 = 50.0;
-/// 同层节点间距，对齐官方 mermaid 的 `nodeSpacing: 50`。
+/// 同层节点间距（golden 实测 72；官方 `nodeSpacing: 50` 是 dagre 层内间距的
+/// 配置值，计入节点自身留白后的等效间距更大，此处以实测为准）。
 const NODE_GAP: f64 = 72.0;
 /// 当相邻两层之间存在带标签的边时，在层间距上额外预留的空间
 /// （标签行高 + 白底上下留白），避免标签与节点重叠。
@@ -335,7 +335,6 @@ fn synthetic_ug_node(id: &str) -> ir::unigraph::UGNode {
         }),
         ports: ir::common::PortSet::default(),
         size_hint: ir::common::SizeHint::ByText,
-        style_ref: ir::common::StyleRef::NodeDefault,
         constraint: ir::common::NodeConstraint::Free,
         detail: ir::common::NodeDetail::None,
     }
@@ -762,7 +761,8 @@ fn sequence_geometry(
         }
         act_spans_out = act_spans;
     }
-    let content_bottom = cur_y;
+    // 生命线底端由 materialize 从消息 / 备注 / 参与者盒几何推导（官方 golden 的
+    // 间距是 `最后一行 + 20`，不是 `cur_y` 的 `最后一行 + 行距`）。
 
     // —— GGNode：参与者盒（顶部） + 备注盒 ——
     let mut gg_nodes: Vec<GGNode> = Vec::new();
@@ -834,6 +834,7 @@ fn sequence_geometry(
             target: e.target.clone(),
             route,
             label_text: e.label_text.clone(),
+            label: e.label.clone(),
             label_anchor: if e.label_text.as_deref().is_some_and(|s| !s.is_empty()) {
                 Some(Point::new((x0 + x1) / 2.0, y - 6.0))
             } else {
@@ -888,7 +889,6 @@ fn sequence_geometry(
         });
     }
 
-    let _ = content_bottom; // 生命线底端由 materialize 从边几何推导
     let sequence_dividers = dividers
         .into_iter()
         .map(|(block_id, label, y)| ir::geograph::GGSequenceDivider { block_id, label, y })
@@ -953,6 +953,7 @@ fn hierarchy_geometry(ug: &ir::Unigraph) -> (Vec<GGNode>, Vec<GGEdge>, Vec<GGCon
             target: e.target.clone(),
             route: ir::geograph::RoutePath::new(),
             label_text: e.label_text.clone(),
+            label: e.label.clone(),
             label_anchor: None,
             kind: e.kind,
             arrow: e.arrow,
@@ -979,8 +980,8 @@ fn hierarchy_geometry(ug: &ir::Unigraph) -> (Vec<GGNode>, Vec<GGEdge>, Vec<GGCon
     (gg_nodes, gg_edges, gg_containers)
 }
 
-/// 把 UG 布局成 GG，并抽取 StyleIntent。
-pub fn run(ug: &ir::Unigraph) -> Result<(Geograph, StyleIntent), String> {
+/// 把 UG 布局成 GG（几何已定、边已路由）。
+pub fn run(ug: &ir::Unigraph) -> Geograph {
     // 索引节点尺寸（measure 已写入 MeasuredLabel）
     let mut sizes: HashMap<NodeId, Size> = HashMap::new();
     let mut shapes: HashMap<NodeId, ShapeKind> = HashMap::new();
@@ -1072,6 +1073,7 @@ pub fn run(ug: &ir::Unigraph) -> Result<(Geograph, StyleIntent), String> {
                 target: e.target.clone(),
                 route: ir::geograph::RoutePath::new(),
                 label_text: e.label_text.clone(),
+                label: e.label.clone(),
                 label_anchor: None,
                 kind: e.kind,
                 arrow: e.arrow,
@@ -1101,22 +1103,8 @@ pub fn run(ug: &ir::Unigraph) -> Result<(Geograph, StyleIntent), String> {
         );
     }
 
-    // —— StyleIntent 抽取 ——
-    let style = StyleIntent {
-        node_styles: ug
-            .nodes
-            .iter()
-            .map(|n| (n.id.clone(), n.style_ref.clone()))
-            .collect(),
-        edge_styles: ug
-            .edges
-            .iter()
-            .map(|e| (e.id.clone(), e.kind, e.arrow))
-            .collect(),
-        container_styles: Vec::new(),
-    };
-
     let mut gg = Geograph {
+        family: ug.family,
         size: Size::new(0.0, 0.0),
         background: theme::BACKGROUND,
         nodes: gg_nodes,
@@ -1146,7 +1134,7 @@ pub fn run(ug: &ir::Unigraph) -> Result<(Geograph, StyleIntent), String> {
 
     let bbox = compute_bbox(&gg.nodes, &gg.edges);
     gg.size = bbox;
-    Ok((gg, style))
+    gg
 }
 
 /// 将与子图容器框重叠的外部节点沿主轴法向平移出容器（层坐标不变）。
@@ -1157,12 +1145,11 @@ pub fn run(ug: &ir::Unigraph) -> Result<(Geograph, StyleIntent), String> {
 /// 平移到容器外侧（取节点中心相对容器中心的侧向），成员节点与容器 bounds
 /// 均保持不变。
 fn separate_nodes_from_containers(
-    direction: crate::ast::Direction,
+    direction: Direction,
     members: &std::collections::HashSet<String>,
     nodes: &mut [GGNode],
     containers: &[GGContainer],
 ) {
-    use crate::ast::Direction;
     const GAP: f64 = 12.0;
     // 垂直主轴（TB/TD/BT）：容器沿水平方向占据层带 → 水平推开；水平主轴反之。
     let vertical = matches!(direction, Direction::TB | Direction::TD | Direction::BT);
@@ -1267,7 +1254,13 @@ fn resolve_ports(center: Point, size: Size) -> ir::common::ResolvedPorts {
     }
 }
 
-/// 计算所有节点 + 边点的包围盒尺寸（留白边距）。
+/// 计算布局节点 + 边点的包围盒尺寸（含 20px 留白）。
+///
+/// 注意两点：
+/// - 初值取 0，即**原点恒被包含**（画布从 (0,0) 起算的约定）；
+/// - 它只是**布局产物**的包围盒，不含 materialize 阶段补画的图元（pie 圆盘与图例、
+///   sequence 底部参与者盒、timeline 标题/轴端等）。最终画布尺寸由
+///   `lievisual::fit::fit_scene` 从 Scene 重新计算，本值仅作为布局阶段的提示。
 fn compute_bbox(nodes: &[GGNode], edges: &[GGEdge]) -> Size {
     let mut min_x = 0.0f64;
     let mut min_y = 0.0f64;
@@ -1304,8 +1297,7 @@ mod tests {
         };
         let ug = extract::timeline::extract_timeline(timeline);
         let ug = measure::measure_all(ug);
-        let (gg, _) = run(&ug).expect("layout");
-        gg
+        run(&ug)
     }
 
     #[test]
@@ -1338,8 +1330,7 @@ mod tests {
         let diagram = crate::MermaidParser::parse_mermaid(src).expect("parse");
         let ug = extract::run(&diagram).expect("extract");
         let ug = measure::measure_all(ug);
-        let (gg, _) = run(&ug).expect("layout");
-        gg
+        run(&ug)
     }
 
     fn node<'a>(gg: &'a Geograph, id: &str) -> &'a GGNode {

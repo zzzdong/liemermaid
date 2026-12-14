@@ -5,8 +5,6 @@
 //! 文本在 Stage 1 产出时为 [`LabelSpec`]（未测量），经 Stage 1.5 measure 后写回
 //! [`MeasuredLabel`] 得到 UG'。
 
-use crate::ast::Direction;
-
 use super::{common::*, shape::*};
 
 /// 图家族：决定 LayoutEngine 选用哪套 solver / 路由策略。
@@ -112,7 +110,6 @@ pub struct UGNode {
     pub label: LabelOrMeasured,
     pub ports: PortSet,
     pub size_hint: SizeHint,
-    pub style_ref: StyleRef,
     pub constraint: NodeConstraint,
     /// 结构化节点详情（类框 / 实体框等），None 为普通单栏节点。
     pub detail: NodeDetail,
@@ -159,6 +156,5 @@ pub enum EdgeKind {
     ClassLink,
     ClassDashed,
     SequenceMessage,
-    PieConnection,
     Generic,
 }

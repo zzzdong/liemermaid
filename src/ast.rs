@@ -99,7 +99,8 @@ pub struct Subgraph {
     pub title: Option<String>,
     /// 子图内 `direction` 声明（如 `subgraph One\ndirection LR`）。
     ///
-    /// 保留在 AST 中供后续布局使用；当前布局仍按整图方向排布。
+    /// 由 `extract` 转成 IR 方向透传给 layout：layout 在全局布局后对容器成员
+    /// 做一次局部重排，使容器内部按此方向排列（`None` 沿用整图方向）。
     #[cfg_attr(feature = "serde", serde(default))]
     pub direction: Option<Direction>,
     /// 直接属于本子图的节点（不含嵌套子图成员）。

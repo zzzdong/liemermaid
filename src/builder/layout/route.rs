@@ -21,7 +21,7 @@ use std::collections::{HashMap, HashSet};
 
 use lievisual::geometry::{Point, Rect};
 
-use crate::builder::ir::common::RoutingHint;
+use crate::builder::ir::common::{Direction, RoutingHint};
 use crate::builder::ir::geograph::{GGContainer, GGNode, Geograph, RoutePath, RouteSegment};
 use crate::builder::ir::shape::ShapeKind;
 
@@ -239,11 +239,7 @@ fn edge_skip<'a>(
 ///
 /// `containers`：子图容器框。边只绕开「两端均非其成员」的容器，
 /// 容器内边 / 跨容器边（至少一端为成员）允许穿过容器边界。
-pub fn route_edges(
-    gg: &mut Geograph,
-    direction: crate::ast::Direction,
-    containers: &[GGContainer],
-) {
+pub fn route_edges(gg: &mut Geograph, direction: Direction, containers: &[GGContainer]) {
     let node_map: HashMap<&String, &GGNode> = gg.nodes.iter().map(|n| (&n.id, n)).collect();
 
     // 节点包围盒（含少量 padding）。
@@ -713,13 +709,12 @@ fn try_channel_side(
 fn plan_back_channel(
     s: &GGNode,
     t: &GGNode,
-    direction: crate::ast::Direction,
+    direction: Direction,
     obstacles: &Obstacles,
     edges: &[(String, String)],
     centers: &HashMap<&str, Point>,
     used: &mut Vec<(f64, f64, f64)>,
 ) -> Option<(f64, f64)> {
-    use crate::ast::Direction;
     let vert = matches!(direction, Direction::TB | Direction::TD | Direction::BT);
     let tr = |p: Point| if vert { p } else { Point::new(p.y, p.x) };
     let (rects, grid) = if vert {
@@ -1230,8 +1225,7 @@ fn node_rect(n: &GGNode) -> Rect {
 /// - **当对端几乎位于侧方时切换到侧面端口**（`SIDE_BIAS` 判据：两节点中心连线与
 ///   节点矩形边界的交点落在哪条边）。否则 TB 布局里同层横向相邻的两点会被迫
 ///   "从底边出、绕到下方、再回到对面顶边"，走一大圈。
-fn pick_port(from: &GGNode, toward: &GGNode, direction: crate::ast::Direction) -> Port {
-    use crate::ast::Direction;
+fn pick_port(from: &GGNode, toward: &GGNode, direction: Direction) -> Port {
     const SIDE_BIAS: f64 = 2.5;
     let dx = toward.center.x - from.center.x;
     let dy = toward.center.y - from.center.y;
@@ -1263,8 +1257,7 @@ fn pick_port(from: &GGNode, toward: &GGNode, direction: crate::ast::Direction) -
 }
 
 /// back edge 检测：source 在主轴方向上位于 target 「下游」（逆主轴）。
-fn is_back_edge(s: &GGNode, t: &GGNode, direction: crate::ast::Direction) -> bool {
-    use crate::ast::Direction;
+fn is_back_edge(s: &GGNode, t: &GGNode, direction: Direction) -> bool {
     match direction {
         Direction::TB | Direction::TD => s.center.y > t.center.y,
         Direction::BT => s.center.y < t.center.y,
@@ -1274,8 +1267,7 @@ fn is_back_edge(s: &GGNode, t: &GGNode, direction: crate::ast::Direction) -> boo
 }
 
 /// 通道绕行边的端口：垂直主轴用侧端口（Right/Left），水平主轴用顶/底端口。
-fn channel_ports(side: f64, direction: crate::ast::Direction) -> (Port, Port) {
-    use crate::ast::Direction;
+fn channel_ports(side: f64, direction: Direction) -> (Port, Port) {
     let vert = matches!(direction, Direction::TB | Direction::TD | Direction::BT);
     if vert {
         if side > 0.0 {
@@ -1305,13 +1297,12 @@ fn channel_ports(side: f64, direction: crate::ast::Direction) -> (Port, Port) {
 fn edge_port(
     n: &GGNode,
     peer: &GGNode,
-    direction: crate::ast::Direction,
+    direction: Direction,
     is_out: bool,
     is_back: bool,
     side: f64,
     used_reverse: Option<&HashSet<Port>>,
 ) -> Port {
-    use crate::ast::Direction;
     // 主轴端口：forward 出 = 顺主轴面，forward 入 = 逆主轴面；回边反转。
     let (out_main, in_main) = match direction {
         Direction::TB | Direction::TD => (Port::Bottom, Port::Top),
@@ -1350,8 +1341,7 @@ fn edge_port(
 /// 回边与普通边共用的侧面顺序生成器：
 /// - 垂直主轴：`bias > 0` → 右先左后，否则左先右后；
 /// - 水平主轴：`bias > 0` → 下先上后，否则上先下后。
-fn side_pair_centered(direction: crate::ast::Direction, bias: f64) -> (Port, Port) {
-    use crate::ast::Direction;
+fn side_pair_centered(direction: Direction, bias: f64) -> (Port, Port) {
     match direction {
         Direction::TB | Direction::TD | Direction::BT => {
             if bias > 0.0 {
@@ -1372,9 +1362,9 @@ fn side_pair_centered(direction: crate::ast::Direction, bias: f64) -> (Port, Por
 
 /// 普通边的侧面顺序：按对端相对位置，朝向对端一侧优先
 /// （垂直主轴比水平位置，水平主轴比垂直位置）。
-fn side_pair(n: &GGNode, peer: &GGNode, direction: crate::ast::Direction) -> (Port, Port) {
+fn side_pair(n: &GGNode, peer: &GGNode, direction: Direction) -> (Port, Port) {
     let bias = match direction {
-        crate::ast::Direction::TB | crate::ast::Direction::TD | crate::ast::Direction::BT => {
+        Direction::TB | Direction::TD | Direction::BT => {
             if peer.center.x >= n.center.x {
                 1.0
             } else {
@@ -1730,6 +1720,7 @@ mod tests {
             target: t.to_string(),
             route: RoutePath::new(),
             label_text: None,
+            label: None,
             label_anchor: None,
             kind: EdgeKind::Flow,
             arrow: ArrowSpec {
@@ -1774,6 +1765,7 @@ mod tests {
             edges.push(e);
         }
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes,
@@ -1784,7 +1776,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
 
         // A 底边 y = 30，子节点顶边 y = 86 → 走廊 [30, 86]
         for e in &gg.edges {
@@ -1832,6 +1824,7 @@ mod tests {
     #[test]
     fn back_edge_enters_target_on_a_free_side() {
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -1852,7 +1845,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
 
         // 回边 D→B：入端不得落在 B 的底边（y = 170，已被 B→C 出边占用），
         // 应落在 B 的左/右侧面（x = ±30）。
@@ -1878,6 +1871,7 @@ mod tests {
     #[test]
     fn retry_back_edge_avoids_input_bottom() {
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -1896,7 +1890,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
 
         let back = &gg.edges[2];
         let end = back.route.end();
@@ -1913,6 +1907,7 @@ mod tests {
         // A 在左、B 在右，中间 C 阻挡
         // A(0,0) - B(200,0)，C(100,0) 正好在连线上
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -1927,7 +1922,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
         let route = &gg.edges[0].route;
         // 正交折线应 >= 3 个段（含 stub + 中间拐点）
         assert!(route.len() >= 3, "正交路由段过少: {:?}", route);
@@ -1948,6 +1943,7 @@ mod tests {
     #[test]
     fn route_preserves_endpoints() {
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -1961,7 +1957,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
         let route = &gg.edges[0].route;
         // 垂直主导：A 出 Bottom 端口(0,20)，B 入 Top 端口(0,130)
         let start = route.start();
@@ -1983,6 +1979,7 @@ mod tests {
     #[test]
     fn self_loop_route_bulges_right() {
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![mk_node("B", 0.0, 0.0, 120.0, 60.0)],
@@ -1993,7 +1990,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
         let route = &gg.edges[0].route;
         assert!(!route.is_empty(), "自环路由不应为空");
         let samples = sample_path(route, 32);
@@ -2012,6 +2009,7 @@ mod tests {
     #[test]
     fn mutual_pair_edges_are_separated() {
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -2027,7 +2025,7 @@ mod tests {
         };
         gg.edges[0].routing_hint = crate::builder::ir::common::RoutingHint::Spline;
         gg.edges[1].routing_hint = crate::builder::ir::common::RoutingHint::Spline;
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
         let x0 = gg.edges[0].route.start().x;
         let x1 = gg.edges[1].route.start().x;
         assert!(
@@ -2071,6 +2069,7 @@ mod tests {
             member_ids: vec![],
         };
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -2085,7 +2084,7 @@ mod tests {
             sequence_dividers: vec![],
         };
         gg.edges[0].routing_hint = crate::builder::ir::common::RoutingHint::Spline;
-        route_edges(&mut gg, crate::ast::Direction::TB, &[container]);
+        route_edges(&mut gg, Direction::TB, &[container]);
         let route = &gg.edges[0].route;
         // 朴素 Spline 会沿 x≈0 直线穿过容器；避障后任何采样点不得落入容器框内部。
         for p in sample_path(route, 64) {
@@ -2107,6 +2106,7 @@ mod tests {
             member_ids: vec!["A".into(), "B".into()],
         };
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -2121,7 +2121,7 @@ mod tests {
             sequence_dividers: vec![],
         };
         gg.edges[0].routing_hint = crate::builder::ir::common::RoutingHint::Spline;
-        route_edges(&mut gg, crate::ast::Direction::TB, &[container]);
+        route_edges(&mut gg, Direction::TB, &[container]);
         // 朴素 Spline 不穿过任何障碍 → 应保持朴素路由（单段贝塞尔），不生成绕行折线。
         assert_eq!(gg.edges[0].route.len(), 1, "容器内边不应被绕行");
     }
@@ -2132,6 +2132,7 @@ mod tests {
         // 交叉对：A1→B1 与 A2→B2 的主干中线都为 x=0 且跨度重叠，
         // 若无边间避让，两条边会画在同一条垂直主干上。
         let mut gg = Geograph {
+            family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
             background: lievisual::geometry::Color::default(),
             nodes: vec![
@@ -2147,7 +2148,7 @@ mod tests {
             activations: vec![],
             sequence_dividers: vec![],
         };
-        route_edges(&mut gg, crate::ast::Direction::TB, &[]);
+        route_edges(&mut gg, Direction::TB, &[]);
         // 收集所有长垂直主干段（stub 长 18 < 40，只捕获主干）。
         let mut trunk_x: Vec<f64> = Vec::new();
         for e in &gg.edges {

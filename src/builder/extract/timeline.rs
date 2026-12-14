@@ -9,7 +9,7 @@ use crate::{
     builder::ir::{
         common::{
             DiagramMeta, LabelOrMeasured, LabelSpec, NodeConstraint, NodeDetail, NodeKind,
-            NodeRole, PortSet, SizeHint, StyleRef,
+            NodeRole, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{GraphFamily, UGNode, Unigraph},
@@ -33,7 +33,6 @@ pub fn extract_timeline(td: &TimelineDiagram) -> Unigraph {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            style_ref: StyleRef::NodeDefault,
             constraint: NodeConstraint::Free,
             detail: NodeDetail::TimelineSection {
                 events: sec.events.clone(),
@@ -45,8 +44,8 @@ pub fn extract_timeline(td: &TimelineDiagram) -> Unigraph {
         family: GraphFamily::Linear,
         // 时间轴默认水平（LR），方向决定列推进主轴。
         direction: match td.direction {
-            None | Some(TimelineDirection::LR) => crate::ast::Direction::LR,
-            Some(TimelineDirection::TD) => crate::ast::Direction::TD,
+            None | Some(TimelineDirection::LR) => crate::builder::ir::Direction::LR,
+            Some(TimelineDirection::TD) => crate::builder::ir::Direction::TD,
         },
         nodes,
         edges: Vec::new(),
@@ -84,7 +83,7 @@ mod tests {
         assert_eq!(ug.nodes.len(), 2, "两个 section 各一个节点");
         assert_eq!(ug.meta.title.as_deref(), Some("History"));
         // 方向默认 LR（水平时间轴）。
-        assert_eq!(ug.direction, crate::ast::Direction::LR);
+        assert_eq!(ug.direction, crate::builder::ir::Direction::LR);
         match &ug.nodes[0].detail {
             NodeDetail::TimelineSection { events } => {
                 let label_text = match &ug.nodes[0].label {
@@ -108,6 +107,6 @@ mod tests {
         // 方向紧跟 `timeline`（`timeline TD` 或换行后 `TD`）。
         let td = parse("timeline TD\nsection A\n2000 : e1\n");
         let ug = extract_timeline(&td);
-        assert_eq!(ug.direction, crate::ast::Direction::TD);
+        assert_eq!(ug.direction, crate::builder::ir::Direction::TD);
     }
 }

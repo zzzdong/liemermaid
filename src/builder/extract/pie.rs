@@ -8,7 +8,7 @@ use crate::{
     builder::ir::{
         common::{
             DiagramMeta, LabelOrMeasured, LabelSpec, NodeConstraint, NodeDetail, NodeKind,
-            NodeRole, PortSet, SizeHint, StyleRef,
+            NodeRole, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{GraphFamily, UGNode, Unigraph},
@@ -24,11 +24,11 @@ pub fn extract_pie(pie: &PieDiagram) -> DiagramResult<Unigraph> {
         let value: f64 = d
             .value
             .parse()
-            .map_err(|_| DiagramError::LayoutError(format!("invalid pie value: {}", d.value)))?;
+            .map_err(|_| DiagramError::InvalidData(format!("invalid pie value: {}", d.value)))?;
         // 扇区角度 = value / total：负值得出反向扇区与 `-100%` 标签，
         // 全零总和则产生 NaN。这里按官方语义要求非负且总和为正。
         if !value.is_finite() || value < 0.0 {
-            return Err(DiagramError::LayoutError(format!(
+            return Err(DiagramError::InvalidData(format!(
                 "pie value must be a non-negative number: {} ({})",
                 d.value, d.label
             )));
@@ -45,7 +45,6 @@ pub fn extract_pie(pie: &PieDiagram) -> DiagramResult<Unigraph> {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            style_ref: StyleRef::NodeDefault,
             constraint: NodeConstraint::Free,
             detail: NodeDetail::PieSlice {
                 label: d.label.clone(),
@@ -54,14 +53,14 @@ pub fn extract_pie(pie: &PieDiagram) -> DiagramResult<Unigraph> {
         });
     }
     if !pie.data.is_empty() && total <= 0.0 {
-        return Err(DiagramError::LayoutError(
+        return Err(DiagramError::InvalidData(
             "pie values must sum to a positive number".to_string(),
         ));
     }
 
     Ok(Unigraph {
         family: GraphFamily::Radial,
-        direction: crate::ast::Direction::TB,
+        direction: crate::builder::ir::Direction::TB,
         nodes,
         edges: Vec::new(),
         subgraphs: Vec::new(),

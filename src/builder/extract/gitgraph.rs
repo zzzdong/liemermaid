@@ -16,7 +16,7 @@ use crate::{
         common::{
             ArrowSpec, ContainerKind, DiagramMeta, EdgePriority, LabelOrMeasured, LabelSpec,
             LineKind, NodeConstraint, NodeDetail, NodeKind, NodeRole, PortHint, PortSet,
-            RoutingHint, SizeHint, StyleRef,
+            RoutingHint, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, UGEdge, UGNode, UGSubgraph, Unigraph},
@@ -81,7 +81,6 @@ fn emit_commit(
         }),
         ports: PortSet::default(),
         size_hint: SizeHint::ByText,
-        style_ref: StyleRef::NodeDefault,
         constraint: NodeConstraint::Free,
         detail: NodeDetail::GitCommit {
             branch: branch.to_string(),
@@ -213,7 +212,7 @@ pub fn extract_gitgraph(graph: &GitGraphDiagram) -> Unigraph {
 
     Unigraph {
         family: GraphFamily::Hierarchy,
-        direction: crate::ast::Direction::LR,
+        direction: crate::builder::ir::Direction::LR,
         nodes,
         edges,
         subgraphs,

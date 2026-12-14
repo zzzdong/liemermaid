@@ -13,6 +13,27 @@ pub type EdgeId = String;
 /// 容器（子图 / 泳道 / 类框）ID。
 pub type ContainerId = String;
 
+/// 主布局方向（TB / TD / BT / LR / RL）。
+///
+/// IR 自有类型：`ast` 的同名类型只允许出现在 parser 与 extract 边界，
+/// 后续各层（layout / materialize）一律使用本类型，避免 IR 依赖 AST。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Direction {
+    #[default]
+    TB,
+    TD,
+    BT,
+    RL,
+    LR,
+}
+
+impl Direction {
+    /// 主轴是否为水平（LR / RL）。
+    pub fn is_horizontal(self) -> bool {
+        matches!(self, Direction::LR | Direction::RL)
+    }
+}
+
 /// 端口方位提示（布局求解前由 extract 推断的"期望出口方向"）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PortHint {
@@ -153,18 +174,6 @@ pub enum SizeHint {
     /// 同为 [`crate::builder::ir::shape::ShapeKind::Rounded`]，但官方 state 节点
     /// padding=8（如 `Idle` → 41.8×40），flowchart 为 30/15（如 `Start` → 93.8×54）。
     Padded { pad_x: f64, pad_y: f64 },
-}
-
-/// 样式引用：指向 Theme 中某条样式规则，materialize 阶段据此查具体颜色/线型。
-///
-/// 不内联颜色，保证 "UG 不含颜色" 的纪律。
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum StyleRef {
-    #[default]
-    NodeDefault,
-    Class(String),
-    EdgeDefault,
-    ContainerDefault,
 }
 
 /// 标签（未测量）：extract 阶段的文本描述，measure 阶段转为 [`MeasuredLabel`]。

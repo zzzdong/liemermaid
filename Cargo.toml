@@ -2,13 +2,12 @@
 name = "liemermaid"
 version = "0.3.1"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.100"
 description = "Mermaid diagram parser + renderer (SVG / vello_cpu PNG), unified through lievisual Scene IR."
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 documentation = "https://docs.rs/liemermaid"
 repository = "https://github.com/zzzdong/liemermaid"
-homepage = "https://github.com/zzzdong/liemermaid"
 keywords = ["mermaid", "diagram", "flowchart", "sequence", "graph"]
 categories = ["visualization", "parser-implementations", "rendering"]
 # 说明：demo 产物与 tests/golden/golden/*.svg 均由 .gitignore 排除（本地生成），

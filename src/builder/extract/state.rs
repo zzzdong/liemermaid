@@ -21,9 +21,7 @@ use crate::{
     ast::{State, StateDiagram, StateStmt},
     builder::ir::{
         self,
-        common::{
-            ArrowKind, ArrowSpec, EdgePriority, LabelSpec, PortHint, PortSet, SizeHint, StyleRef,
-        },
+        common::{ArrowKind, ArrowSpec, EdgePriority, LabelSpec, PortHint, PortSet, SizeHint},
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, UGSubgraph, Unigraph},
     },
@@ -35,7 +33,7 @@ use lievisual::geometry::Size;
 type CompositeLinks = (Option<String>, Option<String>, Vec<String>);
 
 /// 状态图默认从上到下布局（无方向声明）。
-const DEFAULT_DIRECTION: crate::ast::Direction = crate::ast::Direction::TB;
+const DEFAULT_DIRECTION: crate::builder::ir::Direction = crate::builder::ir::Direction::TB;
 
 // 状态特殊节点固定尺寸（对齐官方 golden）：
 // - start：`<circle class="state-start" r="7" width="14" height="14"/>` → 14×14
@@ -96,7 +94,6 @@ fn push_node(
         }),
         ports: PortSet::default(),
         size_hint,
-        style_ref: StyleRef::NodeDefault,
         constraint: ir::common::NodeConstraint::Free,
         detail: ir::common::NodeDetail::None,
     });

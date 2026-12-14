@@ -51,13 +51,15 @@ impl WinnowParser {
         if trimmed.is_empty() {
             return Err(ParseError::NoDiagram);
         }
-        let lower = trimmed.to_ascii_lowercase();
-        // 关键字后须紧跟空白/行尾，避免误判前缀
-        let kw = |p: &str| {
-            lower
-                .strip_prefix(p)
-                .filter(|r| r.is_empty() || r.starts_with([' ', '\t', '\n', '\r', ':', '-']))
-                .map(|r| &trimmed[trimmed.len() - r.len()..])
+        // 关键字后须紧跟空白/行尾，避免误判前缀。大小写不敏感比较只取前缀切片，
+        // 不再为整个文档复制一份小写副本。
+        let kw = |p: &str| -> Option<&str> {
+            let head = trimmed.get(..p.len())?;
+            if !head.eq_ignore_ascii_case(p) {
+                return None;
+            }
+            let rest = &trimmed[p.len()..];
+            (rest.is_empty() || rest.starts_with([' ', '\t', '\n', '\r', ':', '-'])).then_some(rest)
         };
         if kw("sequencediagram").is_some() {
             return Self::parse_sequence(trimmed);

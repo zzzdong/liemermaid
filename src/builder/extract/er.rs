@@ -12,7 +12,7 @@ use crate::{
         self,
         common::{
             ArrowKind, ArrowSpec, EdgePriority, EntityAttr, ErCardinality, LabelSpec, LineKind,
-            NodeDetail, PortHint, PortSet, SizeHint, StyleRef,
+            NodeDetail, PortHint, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
@@ -54,7 +54,6 @@ pub fn extract_er(ed: &ErDiagram) -> Unigraph {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            style_ref: StyleRef::NodeDefault,
             constraint: ir::common::NodeConstraint::Free,
             detail: NodeDetail::Entity { attrs },
         });
@@ -108,7 +107,7 @@ pub fn extract_er(ed: &ErDiagram) -> Unigraph {
 
     Unigraph {
         family: ir::unigraph::GraphFamily::Grid,
-        direction: crate::ast::Direction::TB,
+        direction: crate::builder::ir::Direction::TB,
         nodes,
         edges,
         subgraphs: Vec::new(),

@@ -3,8 +3,8 @@
 //! `fn run(&SceneGraph) -> Scene` 不接收 `&Diagram`、不接收 `&Theme`，
 //! 结构上杜绝回查 AST。这是"渲染解耦"痛点的彻底解决。
 //!
-//! P0.3：支持 Rect/RoundedRect/Polygon/Ellipse 形状 + 直线边 + 富文本；
-//! 箭头标记（EdgeEnds）留 P1.3 补充（当前边仅画线，不画箭头头部）。
+//! 形状（Rect / RoundedRect / Stadium / Polygon / Ellipse / Pie）、多段折线与曲线、
+//! 起止标记（箭头 / 圆 / 叉 / 菱形 / 开口箭头）与富文本都在本层纯机械翻译。
 
 use lievisual::geometry::{Point, Rect, Vec2};
 use lievisual::scene::{Element, Fill, FillStrokeStyle, Scene, SceneNode, Stroke};
@@ -18,68 +18,15 @@ use crate::builder::ir::{
 /// 视觉自足的场景图 → lievisual 原语集合。
 pub fn run(sg: &SceneGraph) -> Scene {
     let mut scene = Scene::new(sg.size.width, sg.size.height).with_background(sg.background);
-
     for item in &sg.items {
-        let node: SceneNode = match item {
-            SceneItem::Shape {
-                geometry,
-                fill,
-                stroke,
-                name,
-                z,
-            } => {
-                let style = FillStrokeStyle {
-                    blend: None,
-                    fill: fill.clone(),
-                    stroke: stroke.clone(),
-                };
-                let element = geometry_to_element(geometry, style);
-                let node = SceneNode::new(element).with_z(*z);
-                if let Some(n) = name {
-                    node.with_name(n)
-                } else {
-                    node
-                }
-            }
-            SceneItem::Edge {
-                path,
-                stroke,
-                ends,
-                z,
-            } => {
-                // P1.3：多段折线 + 起止标记（箭头/圆/叉）。
-                let nodes = run_edge_nodes(path, stroke, ends, *z);
-
-                if nodes.is_empty() {
-                    continue;
-                } else if nodes.len() == 1 {
-                    nodes.into_iter().next().unwrap()
-                } else {
-                    SceneNode::group(nodes).with_z(*z)
-                }
-            }
-            SceneItem::Label {
-                text,
-                position,
-                style,
-                anchor: _anchor,
-                z,
-            } => {
-                let element = Element::rich_text(text.clone(), *position, style.clone());
-                SceneNode::new(element).with_z(*z)
-            }
-            SceneItem::Group { children, z } => {
-                let children: Vec<SceneNode> = children.iter().filter_map(run_item).collect();
-                SceneNode::group(children).with_z(*z)
-            }
-        };
-        scene.push_node(node);
+        if let Some(node) = run_item(item) {
+            scene.push_node(node);
+        }
     }
-
     scene
 }
 
-/// 单个 item → SceneNode（供 Group 递归）。
+/// 单个 item → SceneNode（`run` 与本函数的 Group 分支共用同一份翻译）。
 fn run_item(item: &SceneItem) -> Option<SceneNode> {
     match item {
         SceneItem::Shape {
@@ -120,7 +67,6 @@ fn run_item(item: &SceneItem) -> Option<SceneNode> {
             text,
             position,
             style,
-            anchor: _anchor,
             z,
         } => Some(
             SceneNode::new(Element::rich_text(text.clone(), *position, style.clone())).with_z(*z),

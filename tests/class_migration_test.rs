@@ -5,14 +5,14 @@
 
 use liemermaid::ast::{Class, ClassDiagram, ClassMember, Relation, RelationKind, Visibility};
 use liemermaid::builder::extract::class::extract_class;
-use liemermaid::builder::ir::scenegraph::{SceneItem, StyleIntent};
+use liemermaid::builder::ir::scenegraph::SceneItem;
 use liemermaid::builder::ir::shape::EdgeEnds;
 use liemermaid::builder::{layout, materialize, measure, paint};
 
 fn run_gg(cd: &ClassDiagram) -> liemermaid::builder::ir::geograph::Geograph {
     let ug = extract_class(cd);
     let ug = measure::measure_all(ug);
-    layout::engine::run(&ug).expect("layout").0
+    layout::engine::run(&ug)
 }
 
 fn member(
@@ -143,7 +143,7 @@ fn class_box_materializes_and_paints_with_special_ends() {
     };
 
     let gg = run_gg(&cd);
-    let sg = materialize::run(&gg, &StyleIntent::default());
+    let sg = materialize::run(&gg);
 
     // 继承关系应映射为 source 端空心三角、target 端无标记。
     let has_triangle = sg.items.iter().any(|i| {

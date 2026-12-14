@@ -1,7 +1,8 @@
 //! flowchart 的 extract：把 [`crate::ast::Flowchart`] 翻译成 [`Unigraph`]。
 //!
-//! 这是 `extract` 家族的第一个实现（P0.3 最小子集）：矩形/菱形/圆等节点 + 直线边。
-//! subgraphs 暂忽略（P2 再处理容器），其他图类型在 P3 实现。
+//! 节点形状/文本按 id 合并（顶层 + 全部嵌套子图，后出现的定义覆盖先出现的）；
+//! 子图内边递归收集；每个子图产出一个容器（成员含全部后代节点，
+//! 使外层容器包住内层容器），容器内 `direction` 透传给 layout 做局部重排。
 
 use crate::{
     ast::{ArrowType, Flowchart, NodeShape},
@@ -9,7 +10,6 @@ use crate::{
         self,
         common::{
             ArrowKind, ArrowSpec, EdgePriority, LabelSpec, LineKind, PortHint, PortSet, SizeHint,
-            StyleRef,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
@@ -184,7 +184,6 @@ pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
             label: ir::common::LabelOrMeasured::Spec(label),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            style_ref: StyleRef::NodeDefault,
             constraint: ir::common::NodeConstraint::Free,
             detail: ir::common::NodeDetail::None,
         });
@@ -228,7 +227,7 @@ pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
                 id: format!("sub{}", subgraphs.len()),
                 title: sub.title.clone(),
                 member_ids,
-                direction: sub.direction,
+                direction: sub.direction.map(super::direction),
                 kind: ir::common::ContainerKind::Subgraph,
             });
         });
@@ -236,7 +235,7 @@ pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
 
     Unigraph {
         family: ir::unigraph::GraphFamily::Directed,
-        direction: fc.direction.unwrap_or(crate::ast::Direction::TB),
+        direction: fc.direction.map(super::direction).unwrap_or_default(),
         nodes,
         edges,
         subgraphs,

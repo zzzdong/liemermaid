@@ -2,6 +2,55 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/)。
 
+## [Unreleased]
+
+本次改动集中在管线契约与内部清理。渲染结果与改动前相比，仅 5 个 catalog 用例出现
+元素绘制顺序（z 序）变化，无一处度量 / 坐标差异；其余 49 个用例逐字节相同。
+
+### Fixed
+
+- **空 sequence 布局**：`sequenceDiagram` 只有 `participant`、没有任何消息 / 备注时，
+  生命线会倒着画、底部参与者盒与顶部盒重叠。`content_bottom` 现在以参与者盒底为下界。
+- **空 gitGraph 内存爆炸**：无任何 `commit` 时分支虚线的 x 坐标折叠成 ±∞，栅格化器
+  会对该路径无限细分并尝试分配数十 GB。`emit_gitgraph` 在无提交点时直接返回。
+- **z 序错层**：ER 属性标签、pie / timeline 标题用到低层常量，被同图其他元素压住；
+  现在分别取 `Z_LABEL` / `Z_TITLE`（54 个 catalog 用例中 5 个仅元素顺序变化，无度量差异）。
+
+### Changed
+
+- **`Geograph` 增加 `family`**（从 UG 透传）：`materialize` 改为一次 `match` 分派到各
+  绘制器，不再用「节点详情嗅探」猜图类型；timeline 与其他图类型一样提前返回。
+- **`materialize` 按家族拆模块**：`directed` / `class` / `er` / `pie` / `gitgraph` /
+  `sequence` / `timeline`，`mod.rs` 只保留分派与跨家族共享的文本定位、边样式辅助函数
+  （与 `extract` 的分模块方式同构）。
+- **IR 自有 `Direction`**（`ir::common::Direction`）：layout / route 不再引用
+  `crate::ast::Direction`，AST 类型只在 `extract` 边界转换一次。
+- **类框 / ER 框尺寸公式集中到 `builder::structured`**：measure 与 materialize 共用
+  同一份常量与 header/栏高计算，删除「两处必须同改」的重复副本。
+- **文本定位复用 measure 结果**：节点 / 参与者 / 实体名与边标签都不再重复 shaping
+  （边标签走 `GGEdge.label` 的已测量排版，materialize 不再重新测量）。
+- **`paint` 去重**：`run` 直接复用 `run_item`，删除约 50 行重复 match。
+- `layout::engine::run` 返回 `Geograph`（不再返回恒为 `Ok` 的 `Result` 与 `StyleIntent`）。
+
+### Removed（公开 API 变更）
+
+- `ir::scenegraph::StyleIntent`、`ir::common::StyleRef`、`UGNode.style_ref`
+  （从未被消费的「可配置主题」占位，主题仍由 `theme` 常量提供）。
+- `SceneItem::Label.anchor` 字段与 `ir::scenegraph::Anchor` 枚举（paint 从不读取）。
+- `materialize::run` 的 `&StyleIntent` 参数；`layout::engine::run` 的 `Result` 返回值。
+- `ParseError::InvalidSyntax`、`DiagramError::{UnsupportedType, TextLayoutError, FontError}`
+  （从未构造）；新增 `DiagramError::InvalidData` 替代 pie 误用的 `LayoutError`
+  （`DiagramError::LayoutError` 一并移除）。
+- `EdgeKind::PieConnection`、`EdgeEnds::{Both, MultiCircle, MultiCross}`（无生产者 / 无消费者）。
+- `theme::{STADIUM_RADIUS, SUBGRAPH_TITLE, START_FILL, END_STROKE, DIAMOND_FILL,
+  COMMIT_STROKE, LABEL_OFFSET}`（零引用）。
+
+### Tests
+
+- 新增 `participant_only_sequence_keeps_bottom_actor_below_top_box` 回归用例。
+- `official_compare_test` 支持 `LIEMERMAID_REQUIRE_GOLDEN=1`：缺官方基线时硬失败，
+  避免对比测试静默跳过被误当成通过。
+
 ## [0.3.1] - 2026-10-19
 
 补发版：0.3.0 之后的工程与性能改进（不影响公开 API 行为，除 golden 测试产物不再入

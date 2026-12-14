@@ -3,13 +3,13 @@
 
 use liemermaid::ast::{Cardinality, ErAttribute, ErDiagram, ErEntity, ErRelationship};
 use liemermaid::builder::extract::er::extract_er;
-use liemermaid::builder::ir::scenegraph::{SceneItem, StyleIntent};
+use liemermaid::builder::ir::scenegraph::SceneItem;
 use liemermaid::builder::{layout, materialize, measure, paint};
 
 fn run_gg(ed: &ErDiagram) -> liemermaid::builder::ir::geograph::Geograph {
     let ug = extract_er(ed);
     let ug = measure::measure_all(ug);
-    layout::engine::run(&ug).expect("layout").0
+    layout::engine::run(&ug)
 }
 
 #[test]
@@ -36,7 +36,7 @@ fn er_entities_layer_and_cardinality_render() {
     assert_eq!(gg.nodes.len(), 2, "Customer + 隐含的 Order");
     assert_eq!(gg.edges.len(), 1);
 
-    let sg = materialize::run(&gg, &StyleIntent::default());
+    let sg = materialize::run(&gg);
 
     // 基数符号：ExactlyOne 端产 2 条短线（SceneItem::Edge 短线），ZeroOrMany 端产 1 圆 + 1 大括号。
     // 至少应有实体框（header+body × 2）+ 关系线 + 基数符号若干。

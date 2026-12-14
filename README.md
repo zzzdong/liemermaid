@@ -74,7 +74,8 @@ edge-through-node crossings, layer alignment, no overlap), SVG structure, PNG
 encoding, pathological inputs, and structural comparison against official
 mermaid-cli golden output. Official golden SVGs are **generated locally** with
 `tests/golden/generate_golden.js` and are not committed; the comparison test
-skips automatically when they are absent.
+skips automatically when they are absent. Set `LIEMERMAID_REQUIRE_GOLDEN=1` to
+turn that skip into a failure (useful in CI jobs that generate the baselines).
 
 ## Known limitations
 
