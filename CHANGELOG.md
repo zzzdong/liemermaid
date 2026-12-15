@@ -2,22 +2,18 @@
 
 本项目遵循 [Semantic Versioning](https://semver.org/)。
 
-## [Unreleased]
+## [0.3.2] - 2026-12-15
 
-本次改动集中在管线契约与内部清理。渲染结果与改动前相比，仅 5 个 catalog 用例出现
-元素绘制顺序（z 序）变化，无一处度量 / 坐标差异；其余 49 个用例逐字节相同。
-
-### Fixed
-
-- **空 sequence 布局**：`sequenceDiagram` 只有 `participant`、没有任何消息 / 备注时，
-  生命线会倒着画、底部参与者盒与顶部盒重叠。`content_bottom` 现在以参与者盒底为下界。
-- **空 gitGraph 内存爆炸**：无任何 `commit` 时分支虚线的 x 坐标折叠成 ±∞，栅格化器
-  会对该路径无限细分并尝试分配数十 GB。`emit_gitgraph` 在无提交点时直接返回。
-- **z 序错层**：ER 属性标签、pie / timeline 标题用到低层常量，被同图其他元素压住；
-  现在分别取 `Z_LABEL` / `Z_TITLE`（54 个 catalog 用例中 5 个仅元素顺序变化，无度量差异）。
+本次改动集中在管线契约与内部清理，并升级 `lievisual` 0.3 → 0.4。渲染结果与改动前
+相比，仅 5 个 catalog 用例出现元素绘制顺序（z 序）变化，无一处度量 / 坐标差异；
+其余 49 个用例逐字节相同。
 
 ### Changed
 
+- **BREAKING (dependency):** 依赖 `lievisual` 0.3 → 0.4。适配无状态后端契约与
+  `FillStrokeStyle.blend` 新字段：`builder/paint` 构造描边 / 填充样式时显式携带
+  `blend`。
+- 移除 `rust-version`（MSRV）声明：实际最低工具链版本由 `lievisual` 等上游决定。
 - **`Geograph` 增加 `family`**（从 UG 透传）：`materialize` 改为一次 `match` 分派到各
   绘制器，不再用「节点详情嗅探」猜图类型；timeline 与其他图类型一样提前返回。
 - **`materialize` 按家族拆模块**：`directed` / `class` / `er` / `pie` / `gitgraph` /
@@ -31,6 +27,15 @@
   （边标签走 `GGEdge.label` 的已测量排版，materialize 不再重新测量）。
 - **`paint` 去重**：`run` 直接复用 `run_item`，删除约 50 行重复 match。
 - `layout::engine::run` 返回 `Geograph`（不再返回恒为 `Ok` 的 `Result` 与 `StyleIntent`）。
+
+### Fixed
+
+- **空 sequence 布局**：`sequenceDiagram` 只有 `participant`、没有任何消息 / 备注时，
+  生命线会倒着画、底部参与者盒与顶部盒重叠。`content_bottom` 现在以参与者盒底为下界。
+- **空 gitGraph 内存爆炸**：无任何 `commit` 时分支虚线的 x 坐标折叠成 ±∞，栅格化器
+  会对该路径无限细分并尝试分配数十 GB。`emit_gitgraph` 在无提交点时直接返回。
+- **z 序错层**：ER 属性标签、pie / timeline 标题用到低层常量，被同图其他元素压住；
+  现在分别取 `Z_LABEL` / `Z_TITLE`（54 个 catalog 用例中 5 个仅元素顺序变化，无度量差异）。
 
 ### Removed（公开 API 变更）
 
