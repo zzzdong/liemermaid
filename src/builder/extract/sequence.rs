@@ -24,6 +24,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, SequenceRow, UGEdge, UGNode, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// 消息箭头 → IR 箭头规格。
@@ -210,7 +211,7 @@ fn collect_items(
 }
 
 /// 提取 sequence 为统一拓扑图（Sequence 家族）。
-pub fn extract_sequence(seq: &SequenceDiagram) -> Unigraph {
+pub fn extract_sequence(seq: &SequenceDiagram) -> DiagramResult<Unigraph> {
     let mut nodes: Vec<UGNode> = Vec::new();
     let mut idx_of: HashMap<String, usize> = HashMap::new();
 
@@ -245,7 +246,7 @@ pub fn extract_sequence(seq: &SequenceDiagram) -> Unigraph {
         &mut block_counter,
     );
 
-    Unigraph {
+    Ok(Unigraph {
         family: GraphFamily::Sequence,
         direction: crate::builder::ir::Direction::LR,
         nodes,
@@ -256,7 +257,7 @@ pub fn extract_sequence(seq: &SequenceDiagram) -> Unigraph {
             title: None,
             show_data: false,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -278,7 +279,7 @@ mod tests {
         let seq = parse(
             "sequenceDiagram\n    participant A as Alice\n    participant B as Bob\n    A->>B: hi\n",
         );
-        let ug = extract_sequence(&seq);
+        let ug = extract_sequence(&seq).expect("extract");
         assert_eq!(ug.family, GraphFamily::Sequence);
         assert_eq!(ug.nodes.len(), 2, "两个参与者节点");
         assert!(ug.nodes.iter().all(|n| n.role == NodeRole::Lifeline));
@@ -293,7 +294,7 @@ mod tests {
     #[test]
     fn extract_messages_as_ordered_rows() {
         let seq = parse("sequenceDiagram\n    A->>B: one\n    B-->>A: two\n    A->>B\n");
-        let ug = extract_sequence(&seq);
+        let ug = extract_sequence(&seq).expect("extract");
         assert_eq!(ug.edges.len(), 3, "三条消息边，顺序保留");
         assert_eq!(ug.edges[0].kind, EdgeKind::SequenceMessage);
         assert_eq!(ug.edges[0].label_text.as_deref(), Some("one"));
@@ -311,7 +312,7 @@ mod tests {
         let seq = parse(
             "sequenceDiagram\n    A->>B: x\n    Note over A,B: shared note\n    loop retry\n        A->>B: again\n        B-->>A: ack\n    end\n    Note right of A: side note\n",
         );
-        let ug = extract_sequence(&seq);
+        let ug = extract_sequence(&seq).expect("extract");
         // 2 参与者 + 2 备注节点。
         let note_count = ug
             .nodes
@@ -361,7 +362,7 @@ mod tests {
         let seq = parse(
             "sequenceDiagram\n    A->>B: x\n    A->>+B: start\n    B-->>-A: done\n    A->>B: y\n",
         );
-        let ug = extract_sequence(&seq);
+        let ug = extract_sequence(&seq).expect("extract");
         let rows = ug.sequence_rows.clone().unwrap();
         let kinds: Vec<&str> = rows
             .iter()
@@ -409,7 +410,7 @@ mod tests {
         let seq = parse(
             "sequenceDiagram\n    A->>B: x\n    Note over A,B: shared note\n    loop retry\n        A->>B: again\n        B-->>A: ack\n    end\n    Note right of A: side note\n",
         );
-        let ug = extract_sequence(&seq);
+        let ug = extract_sequence(&seq).expect("extract");
         let note = ug
             .nodes
             .iter()

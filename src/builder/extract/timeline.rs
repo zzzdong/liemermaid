@@ -14,10 +14,11 @@ use crate::{
         shape::ShapeKind,
         unigraph::{GraphFamily, UGNode, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// 提取 timeline 为统一拓扑图（Linear 家族，无边的列式布局）。
-pub fn extract_timeline(td: &TimelineDiagram) -> Unigraph {
+pub fn extract_timeline(td: &TimelineDiagram) -> DiagramResult<Unigraph> {
     let nodes: Vec<UGNode> = td
         .sections
         .iter()
@@ -40,7 +41,7 @@ pub fn extract_timeline(td: &TimelineDiagram) -> Unigraph {
         })
         .collect();
 
-    Unigraph {
+    Ok(Unigraph {
         family: GraphFamily::Linear,
         // 时间轴默认水平（LR），方向决定列推进主轴。
         direction: match td.direction {
@@ -55,7 +56,7 @@ pub fn extract_timeline(td: &TimelineDiagram) -> Unigraph {
             title: td.title.clone(),
             show_data: false,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -78,7 +79,7 @@ mod tests {
         let td = parse(
             "timeline\n    title History\n    section A\n    1900 : e1 : e2\n    section B\n    2000 : e3\n",
         );
-        let ug = extract_timeline(&td);
+        let ug = extract_timeline(&td).expect("extract");
         assert_eq!(ug.family, GraphFamily::Linear);
         assert_eq!(ug.nodes.len(), 2, "两个 section 各一个节点");
         assert_eq!(ug.meta.title.as_deref(), Some("History"));
@@ -106,7 +107,7 @@ mod tests {
     fn extract_td_direction() {
         // 方向紧跟 `timeline`（`timeline TD` 或换行后 `TD`）。
         let td = parse("timeline TD\nsection A\n2000 : e1\n");
-        let ug = extract_timeline(&td);
+        let ug = extract_timeline(&td).expect("extract");
         assert_eq!(ug.direction, crate::builder::ir::Direction::TD);
     }
 }

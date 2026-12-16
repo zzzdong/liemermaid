@@ -17,6 +17,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// 关系类别 → EdgeKind 映射（全项目唯一真相源）。
@@ -58,7 +59,7 @@ fn format_member(m: &crate::ast::ClassMember) -> String {
 }
 
 /// 提取 class 图为统一拓扑图（family = Grid）。
-pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
+pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
     // 同名类合并：parser 会把 `class A { ... }` 与类外成员声明 `A : +int age`
     // 产出为两条 `Class` 记录；这里按首次出现顺序合并成员 / 注解 / 泛型。
     struct Merged {
@@ -201,7 +202,7 @@ pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
         });
     }
 
-    Unigraph {
+    Ok(Unigraph {
         family: ir::unigraph::GraphFamily::Grid,
         direction: crate::builder::ir::Direction::TB,
         nodes,
@@ -212,7 +213,7 @@ pub fn extract_class(cd: &ClassDiagram) -> Unigraph {
             title: None,
             show_data: false,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -262,7 +263,7 @@ mod tests {
             }],
         };
 
-        let ug = extract_class(&cd);
+        let ug = extract_class(&cd).expect("extract");
         assert_eq!(ug.family, crate::builder::ir::unigraph::GraphFamily::Grid);
         assert_eq!(ug.nodes.len(), 2);
         assert_eq!(ug.nodes[0].id, "Animal");
@@ -303,7 +304,7 @@ mod tests {
             ],
             relations: vec![],
         };
-        let ug = extract_class(&cd);
+        let ug = extract_class(&cd).expect("extract");
         assert_eq!(ug.nodes.len(), 1, "同名类只应产生一个节点");
         let NodeDetail::Class { attrs, .. } = &ug.nodes[0].detail else {
             panic!("expected Class detail");
@@ -348,7 +349,7 @@ mod tests {
                 label: None,
             }],
         };
-        let ug = extract_class(&cd);
+        let ug = extract_class(&cd).expect("extract");
         assert_eq!(ug.edges[0].line_kind, LineKind::Dotted);
     }
 }

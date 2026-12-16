@@ -17,6 +17,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// ast::Cardinality → IR 基数（全项目唯一真相源）。
@@ -30,7 +31,7 @@ pub fn map_cardinality(c: &Cardinality) -> ErCardinality {
 }
 
 /// 提取 ER 图为统一拓扑图（family = Grid）。
-pub fn extract_er(ed: &ErDiagram) -> Unigraph {
+pub fn extract_er(ed: &ErDiagram) -> DiagramResult<Unigraph> {
     let mut nodes: Vec<UGNode> = Vec::new();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
 
@@ -105,7 +106,7 @@ pub fn extract_er(ed: &ErDiagram) -> Unigraph {
         });
     }
 
-    Unigraph {
+    Ok(Unigraph {
         family: ir::unigraph::GraphFamily::Grid,
         direction: crate::builder::ir::Direction::TB,
         nodes,
@@ -116,7 +117,7 @@ pub fn extract_er(ed: &ErDiagram) -> Unigraph {
             title: None,
             show_data: false,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -163,7 +164,7 @@ mod tests {
             }],
         };
 
-        let ug = extract_er(&ed);
+        let ug = extract_er(&ed).expect("extract");
         assert_eq!(ug.family, crate::builder::ir::unigraph::GraphFamily::Grid);
         // 实体：Customer（显式）+ Order（隐含）。
         assert_eq!(ug.nodes.len(), 2);

@@ -7,7 +7,7 @@ use liemermaid::builder::ir::scenegraph::SceneItem;
 use liemermaid::builder::{layout, materialize, measure, paint};
 
 fn run_gg(ed: &ErDiagram) -> liemermaid::builder::ir::geograph::Geograph {
-    let ug = extract_er(ed);
+    let ug = extract_er(ed).expect("extract");
     let ug = measure::measure_all(ug);
     layout::engine::run(&ug)
 }

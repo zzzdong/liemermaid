@@ -10,7 +10,7 @@ use liemermaid::builder::ir::shape::EdgeEnds;
 use liemermaid::builder::{layout, materialize, measure, paint};
 
 fn run_gg(cd: &ClassDiagram) -> liemermaid::builder::ir::geograph::Geograph {
-    let ug = extract_class(cd);
+    let ug = extract_class(cd).expect("extract");
     let ug = measure::measure_all(ug);
     layout::engine::run(&ug)
 }

@@ -21,6 +21,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, UGEdge, UGNode, UGSubgraph, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// 新增一个提交节点：`branch` 为当前分支，`extra_parent` 为 merge 的第二个父（可空）。
@@ -106,7 +107,7 @@ fn commit_idx_by_id(nodes: &[UGNode], id: &str) -> Option<usize> {
 }
 
 /// 提取 gitgraph 为统一拓扑图（Hierarchy 家族）。
-pub fn extract_gitgraph(graph: &GitGraphDiagram) -> Unigraph {
+pub fn extract_gitgraph(graph: &GitGraphDiagram) -> DiagramResult<Unigraph> {
     let mut nodes: Vec<UGNode> = Vec::new();
     let mut edges: Vec<UGEdge> = Vec::new();
     let mut branch_heads: HashMap<String, usize> = HashMap::new();
@@ -210,7 +211,7 @@ pub fn extract_gitgraph(graph: &GitGraphDiagram) -> Unigraph {
         })
         .collect();
 
-    Unigraph {
+    Ok(Unigraph {
         family: GraphFamily::Hierarchy,
         direction: crate::builder::ir::Direction::LR,
         nodes,
@@ -218,7 +219,7 @@ pub fn extract_gitgraph(graph: &GitGraphDiagram) -> Unigraph {
         subgraphs,
         sequence_rows: None,
         meta: DiagramMeta::default(),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -240,7 +241,7 @@ mod tests {
         let g = parse(
             "gitGraph\n    commit\n    branch dev\n    checkout dev\n    commit id: \"d1\"\n    commit\n    checkout main\n    merge dev\n",
         );
-        let ug = extract_gitgraph(&g);
+        let ug = extract_gitgraph(&g).expect("extract");
         assert_eq!(ug.family, GraphFamily::Hierarchy);
         // 提交数：main 2（commit + merge）+ dev 2 = 4。
         assert_eq!(ug.nodes.len(), 4);
@@ -275,7 +276,7 @@ mod tests {
         let g = parse(
             "gitGraph:\n    commit\n    commit\n    branch develop\n    checkout develop\n    commit\n    commit\n    checkout main\n    merge develop\n    commit\n",
         );
-        let ug = extract_gitgraph(&g);
+        let ug = extract_gitgraph(&g).expect("extract");
         // 6 个提交：c0/c1 main，c2/c3 develop，c4 merge(main)，c5 main。
         assert_eq!(
             ug.nodes.len(),
@@ -332,7 +333,7 @@ mod tests {
         let g = parse(
             "gitGraph\n    commit\n    branch dev\n    checkout dev\n    commit\n    checkout main\n    merge dev\n",
         );
-        let ug = extract_gitgraph(&g);
+        let ug = extract_gitgraph(&g).expect("extract");
         // 3 个提交：main(c0) → dev(c1) → merge(c2)。
         assert_eq!(ug.nodes.len(), 3);
         let merge = ug.nodes.iter().find(|n| n.id == "c2").unwrap();
@@ -362,7 +363,7 @@ mod tests {
         let g = parse(
             "gitGraph\ncommit id: \"A1\"\nbranch dev\ncheckout dev\ncommit id: \"B1\"\ncheckout main\ncherry-pick id: \"C1\" parent: \"B1\"",
         );
-        let ug = extract_gitgraph(&g);
+        let ug = extract_gitgraph(&g).expect("extract");
         // c0 main(A1) / c1 dev(B1) / c2 cherry-pick(main)。
         assert_eq!(ug.nodes.len(), 3);
         // c2 应有两条父边：c2→c0（main 当前头）与 c2→c1（parent: B1）。

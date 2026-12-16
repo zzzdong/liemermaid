@@ -7,7 +7,8 @@
 use crate::ast::{ArrowType, Edge, Flowchart, Node, NodeShape, Subgraph};
 use crate::parser::common::{
     PResult, attempt, bare_label, direction, has_input, identifier, inline_ws,
-    inline_ws_and_comments, peek_end, rest_of_line, shape_label, skip_ws_and_comments, ws1,
+    inline_ws_and_comments, keyword, peek_end, rest_of_line, shape_label, skip_ws_and_comments,
+    ws1,
 };
 use winnow::{
     Parser,
@@ -335,27 +336,12 @@ fn subgraph<'i>(input: &mut &'i str) -> PResult<'i, Subgraph> {
 
 // ---------- 流程图主解析器 ----------
 
-/// 大小写不敏感地消费关键字。
-///
-/// `parser/mod.rs` 的分派已对 `flowchart`/`graph` 放开大小写（与其它图表一致），
-/// 若这里仍用字面量匹配，`Flowchart TD` 会被分派进来却在首关键字处失败。
-fn keyword_ci<'i>(kw: &'static str) -> impl FnMut(&mut &'i str) -> PResult<'i, ()> {
-    move |input: &mut &'i str| {
-        let head = input
-            .get(..kw.len())
-            .ok_or_else(|| winnow::error::InputError::at(*input))?;
-        if head.eq_ignore_ascii_case(kw) {
-            *input = &input[kw.len()..];
-            Ok(())
-        } else {
-            Err(winnow::error::InputError::at(*input))
-        }
-    }
-}
-
 /// 顶层入口：`flowchart` / `graph` 图表。
+///
+/// 关键字大小写不敏感：复用 `common::keyword`（与 sequence/class/state 等其它图表
+/// 保持一致），避免 `Flowchart TD` 这类首字母大写的写法被分派进来后在首关键字处失败。
 pub fn flowchart_diagram<'i>(input: &mut &'i str) -> PResult<'i, Flowchart> {
-    alt((keyword_ci("graph"), keyword_ci("flowchart"))).parse_next(input)?;
+    alt((keyword("graph"), keyword("flowchart"))).parse_next(input)?;
     skip_ws_and_comments(input)?;
 
     let dir = opt(direction).parse_next(input)?;

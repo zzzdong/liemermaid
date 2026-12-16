@@ -25,6 +25,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, UGSubgraph, Unigraph},
     },
+    error::DiagramResult,
 };
 use lievisual::geometry::Size;
 
@@ -140,7 +141,7 @@ fn transition_seen_first(sd: &StateDiagram) -> HashSet<String> {
 }
 
 /// 提取 state 图为统一拓扑图（复合状态展开为子图容器）。
-pub fn extract_state(sd: &StateDiagram) -> Unigraph {
+pub fn extract_state(sd: &StateDiagram) -> DiagramResult<Unigraph> {
     let mut nodes: Vec<UGNode> = Vec::new();
     let mut edges: Vec<UGEdge> = Vec::new();
     let mut subgraphs: Vec<UGSubgraph> = Vec::new();
@@ -468,7 +469,7 @@ pub fn extract_state(sd: &StateDiagram) -> Unigraph {
         }
     }
 
-    Unigraph {
+    Ok(Unigraph {
         family: ir::unigraph::GraphFamily::Directed,
         direction: DEFAULT_DIRECTION,
         nodes,
@@ -479,5 +480,5 @@ pub fn extract_state(sd: &StateDiagram) -> Unigraph {
             title: None,
             show_data: false,
         },
-    }
+    })
 }

@@ -33,24 +33,25 @@ pub fn direction(d: crate::ast::Direction) -> ir::common::Direction {
 /// 从任意 Diagram 提取统一拓扑图（UG）。
 ///
 /// 内部按 `diagram` 的图类型分派到具体 `extract_*` 实现。
-/// 全部图类型均已接入，不再有降级分支。
+/// 全部图类型均已接入，不再有降级分支。所有 extract 函数统一返回
+/// `DiagramResult<Unigraph>`（pie 会校验数值合法性，其余返回 `Ok`）。
 pub fn run(diagram: &crate::ast::Diagram) -> crate::error::DiagramResult<ir::Unigraph> {
     match diagram {
         crate::ast::Diagram::Flowchart(fc) => {
-            Ok(crate::builder::extract::flowchart::extract_flowchart(fc))
+            crate::builder::extract::flowchart::extract_flowchart(fc)
         }
-        crate::ast::Diagram::State(sd) => Ok(crate::builder::extract::state::extract_state(sd)),
-        crate::ast::Diagram::Class(cd) => Ok(crate::builder::extract::class::extract_class(cd)),
-        crate::ast::Diagram::Er(ed) => Ok(crate::builder::extract::er::extract_er(ed)),
+        crate::ast::Diagram::State(sd) => crate::builder::extract::state::extract_state(sd),
+        crate::ast::Diagram::Class(cd) => crate::builder::extract::class::extract_class(cd),
+        crate::ast::Diagram::Er(ed) => crate::builder::extract::er::extract_er(ed),
         crate::ast::Diagram::Timeline(td) => {
-            Ok(crate::builder::extract::timeline::extract_timeline(td))
+            crate::builder::extract::timeline::extract_timeline(td)
         }
         crate::ast::Diagram::Sequence(sd) => {
-            Ok(crate::builder::extract::sequence::extract_sequence(sd))
+            crate::builder::extract::sequence::extract_sequence(sd)
         }
         crate::ast::Diagram::Pie(pd) => crate::builder::extract::pie::extract_pie(pd),
         crate::ast::Diagram::GitGraph(gd) => {
-            Ok(crate::builder::extract::gitgraph::extract_gitgraph(gd))
+            crate::builder::extract::gitgraph::extract_gitgraph(gd)
         }
     }
 }

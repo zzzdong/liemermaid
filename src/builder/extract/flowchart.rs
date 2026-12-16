@@ -14,6 +14,7 @@ use crate::{
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
     },
+    error::DiagramResult,
 };
 
 /// 把 ast 的 NodeShape 映射到 IR 的 ShapeKind（全项目唯一真相源）。
@@ -131,7 +132,7 @@ fn subgraph_member_ids(sg: &crate::ast::Subgraph, out: &mut Vec<String>) {
 }
 
 /// 提取 flowchart 为统一拓扑图。
-pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
+pub fn extract_flowchart(fc: &Flowchart) -> DiagramResult<Unigraph> {
     // 节点形状/文本真相源：顶层 fc.nodes + 所有 subgraph 内部节点（按 id 合并）。
     // parser 把 subgraph 内部节点只放进 subgraph.nodes，顶层 fc.nodes 仅由边端点补充
     // （shape 信息会丢失），因此必须合并 subgraph.nodes 才能保住 `C{Decision}` 的菱形等。
@@ -233,7 +234,7 @@ pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
         });
     }
 
-    Unigraph {
+    Ok(Unigraph {
         family: ir::unigraph::GraphFamily::Directed,
         direction: fc.direction.map(super::direction).unwrap_or_default(),
         nodes,
@@ -244,7 +245,7 @@ pub fn extract_flowchart(fc: &Flowchart) -> Unigraph {
             title: None,
             show_data: false,
         },
-    }
+    })
 }
 
 #[cfg(test)]
@@ -268,7 +269,7 @@ mod tests {
         let fc = parse(
             "flowchart TD\nA[Start]\nsubgraph One\nB[Process]\nC[Decision]\nB --> C\nend\nA --> B\n",
         );
-        let ug = extract_flowchart(&fc);
+        let ug = extract_flowchart(&fc).expect("extract");
         // 顶层 1 条跨子图边 + 子图内部 1 条。
         assert_eq!(ug.edges.len(), 2, "子图内部边不得丢失");
         let pairs: Vec<(String, String)> = ug
@@ -292,7 +293,7 @@ mod tests {
         let fc = parse(
             "flowchart TD\nsubgraph outer\nsubgraph inner\nA[In] --> B[Inner]\nend\nC[Outer] --> A\nend\nD --> C\n",
         );
-        let ug = extract_flowchart(&fc);
+        let ug = extract_flowchart(&fc).expect("extract");
         assert_eq!(ug.subgraphs.len(), 2, "内层与外层各一个容器");
         let outer = &ug.subgraphs[0];
         let inner = &ug.subgraphs[1];
@@ -312,7 +313,7 @@ mod tests {
     #[test]
     fn duplicate_node_declaration_last_wins() {
         let fc = parse("flowchart TD\nA[First]\nA[Second]\nA --> B[End]\n");
-        let ug = extract_flowchart(&fc);
+        let ug = extract_flowchart(&fc).expect("extract");
         let a = ug.nodes.iter().find(|n| n.id == "A").expect("node A");
         match &a.label {
             crate::builder::ir::common::LabelOrMeasured::Spec(s) => {

@@ -1589,10 +1589,11 @@ fn points_to_route(points: &[Point]) -> RoutePath {
         }
         // 与倒数第二点共线则替换（用更远点，保持方向）。
         if pts.len() >= 2 {
-            let a = pts[pts.len() - 2];
-            let b = *pts.last().unwrap();
+            let i_last = pts.len() - 1;
+            let a = pts[i_last - 1];
+            let b = pts[i_last];
             if ((b.x - a.x) * (p.y - b.y) - (b.y - a.y) * (p.x - b.x)).abs() < 1e-6 {
-                *pts.last_mut().unwrap() = p;
+                pts[i_last] = p;
                 continue;
             }
         }
@@ -1642,7 +1643,8 @@ fn rounded_polyline(pts: &[Point], radius: f64) -> RoutePath {
         });
         cur = ce;
     }
-    let last = *pts.last().unwrap();
+    // rounded_polyline 入口已保证 pts.len() >= 2（否则提前返回）。
+    let last = pts[pts.len() - 1];
     if (last.x - cur.x).abs() > 1e-6 || (last.y - cur.y).abs() > 1e-6 {
         r.push(RouteSegment::Line {
             from: cur,
