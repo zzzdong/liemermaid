@@ -106,7 +106,7 @@ pub(super) fn emit_pie(items: &mut Vec<SceneItem>, gg: &Geograph) {
                 center,
                 radius,
                 start_angle: start,
-                end_angle: sweep,
+                sweep_angle: sweep,
             },
             fill: Some(Fill::Solid(color)),
             stroke: Some(slice_stroke.clone()),
@@ -173,7 +173,9 @@ pub(super) fn emit_pie(items: &mut Vec<SceneItem>, gg: &Geograph) {
             z: theme::Z_SUBGRAPH,
         });
         let text = if gg.show_data {
-            format!("{} [{}]", label, *value as i64)
+            // 直接格式化 f64：Rust 的 Display 已给出最短十进制表示
+            // （30.5 → "30.5"、30.0 → "30"），cast 成 i64 会静默截断小数。
+            format!("{} [{}]", label, value)
         } else {
             label.clone()
         };

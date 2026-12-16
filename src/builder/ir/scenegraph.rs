@@ -52,3 +52,15 @@ pub enum SceneItem {
     /// 分组（仅用于 z / clip 管理，子项已展平到 items）。
     Group { children: Vec<SceneItem>, z: i32 },
 }
+
+impl SceneItem {
+    /// 绘制层级；`SceneGraph::items` 按此值升序（稳定排序）。
+    pub fn z(&self) -> i32 {
+        match self {
+            SceneItem::Shape { z, .. }
+            | SceneItem::Edge { z, .. }
+            | SceneItem::Label { z, .. }
+            | SceneItem::Group { z, .. } => *z,
+        }
+    }
+}

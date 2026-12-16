@@ -71,7 +71,6 @@ fn units_bbox(units: &[SubgraphUnit]) -> Option<(Point, Point)> {
 fn synthetic_ug_node(id: &str) -> UGNode {
     UGNode {
         id: id.to_string(),
-        kind: ir::common::NodeKind::Atom,
         role: ir::common::NodeRole::Atom,
         shape: ShapeKind::Rectangle,
         label: ir::common::LabelOrMeasured::Spec(ir::common::LabelSpec {
@@ -80,7 +79,6 @@ fn synthetic_ug_node(id: &str) -> UGNode {
         }),
         ports: ir::common::PortSet::default(),
         size_hint: ir::common::SizeHint::ByText,
-        constraint: ir::common::NodeConstraint::Free,
         detail: ir::common::NodeDetail::None,
     }
 }
@@ -96,11 +94,9 @@ fn synthetic_ug_edge(id: &str, source: &str, target: &str) -> UGEdge {
         kind: ir::unigraph::EdgeKind::Flow,
         label_text: None,
         label: None,
-        priority: ir::common::EdgePriority::Primary,
         routing_hint: ir::common::RoutingHint::Spline,
         arrow: ir::common::ArrowSpec::default(),
         line_kind: ir::common::LineKind::Solid,
-        repulsion: 1.0,
         cardinality: (None, None),
         cardinality_text: (None, None),
     }

@@ -18,6 +18,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use liemermaid::render;
+
 #[path = "golden/semantics.rs"]
 mod semantics;
 
@@ -87,8 +89,22 @@ fn official_semantic_compare() {
         if std::env::var_os("LIEMERMAID_REQUIRE_GOLDEN").is_some() {
             require_golden_baselines("official_semantic_compare");
         }
+        // 无基线时不能让整个测试空跑：至少对 catalog 全部用例做冒烟渲染，
+        // 断言可解析、输出是带 viewBox 的合法 SVG。这样 CI 中即使没生成
+        // 官方 golden，也保留「任一用例回归到 panic/空输出」的硬门槛。
+        let mut smoke_checked = 0usize;
+        for c in &load_catalog() {
+            let src = fs::read_to_string(Path::new(CASES_DIR).join(&c.source))
+                .unwrap_or_else(|e| panic!("读取用例 {} 失败: {e}", c.source));
+            let svg = render(&src, 800, 600)
+                .unwrap_or_else(|e| panic!("渲染用例 {} 失败: {e}", c.source));
+            assert!(svg.starts_with("<svg"), "{} 输出不是 SVG", c.source);
+            assert!(svg.contains("viewBox="), "{} 缺少 viewBox", c.source);
+            smoke_checked += 1;
+        }
         println!(
-            "official_semantic_compare: no golden baselines under {GOLDEN_DIR}; skipping. \
+            "official_semantic_compare: no golden baselines under {GOLDEN_DIR}; \
+             smoke-rendered {smoke_checked} cases. \
              Run `cd tests/golden && node generate_golden.js` to enable official comparison \
              (set LIEMERMAID_REQUIRE_GOLDEN=1 to make this a hard failure)."
         );

@@ -159,16 +159,29 @@ fn run<'i, O>(
     let mut stream: &str = input;
     let result = parser
         .parse_next(&mut stream)
-        .map_err(|e: winnow::error::InputError<&str>| ParseError::Winnow(e.to_string()))?;
+        .map_err(|e| located_error(&e, input))?;
     let mut rest = stream;
     trailing
         .parse_next(&mut rest)
-        .map_err(|e| ParseError::Winnow(e.to_string()))?;
+        .map_err(|e| located_error(&e, input))?;
     if !rest.is_empty() {
+        // 按字符而非字节截断：直接切 `rest[..40]` 会在多字节字符中间 panic。
+        let snippet: String = rest.chars().take(40).collect();
         return Err(ParseError::Winnow(format!(
             "trailing input? not consumed: {:?}",
-            &rest[..rest.len().min(40)]
+            snippet
         )));
     }
     Ok(result)
+}
+
+/// 给 winnow 错误补上行/列信息；winnow 原生消息会回显整个剩余输入，既没有位置，
+/// 也可能在超长输入下产出巨量错误文本，这里改为「位置 + 错误种类 + 截断片段」。
+fn located_error(e: &winnow::error::InputError<&str>, full: &str) -> ParseError {
+    let offset = full.len().saturating_sub(e.input.len());
+    let before = &full[..offset.min(full.len())];
+    let line = before.bytes().filter(|&b| b == b'\n').count() + 1;
+    let col = before.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    let snippet: String = e.input.chars().take(40).collect();
+    ParseError::Winnow(format!("parse error at {line}:{col} near {:?}", snippet))
 }

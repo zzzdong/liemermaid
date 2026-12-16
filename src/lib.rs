@@ -34,6 +34,9 @@
 //! assert!(svg.contains("viewBox="), "画布几何由 viewBox 承载");
 //! ```
 
+// 稳定性契约：`render*` 系列、`MermaidParser`、`Diagram`、`OutputConfig`、`error`
+// 与字体注册函数是公共 API；下列 ast/parser/builder 各阶段模块同时公开，供白盒测试
+// 与高级定制使用，其内部 IR 字段和算法签名不构成 semver 稳定性承诺。
 pub mod ast;
 pub mod builder;
 pub mod error;
@@ -171,6 +174,9 @@ pub fn render_with_config(
 }
 
 /// 渲染 Mermaid 图为 PNG 字节，使用自定义 [`OutputConfig`]（可指定画布尺寸与背景色）。
+///
+/// 注意：与 [`render_png`] 不同，这里沿用 config 的 `upscale`（默认 `false`），
+/// 不会把内容放大到目标尺寸；需要目标分辨率时请显式设置 `upscale: true`。
 pub fn render_png_with_config(
     mermaid_text: &str,
     config: &OutputConfig,

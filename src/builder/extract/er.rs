@@ -11,8 +11,8 @@ use crate::{
     builder::ir::{
         self,
         common::{
-            ArrowKind, ArrowSpec, EdgePriority, EntityAttr, ErCardinality, LabelSpec, LineKind,
-            NodeDetail, PortHint, PortSet, SizeHint,
+            ArrowKind, ArrowSpec, EntityAttr, ErCardinality, LabelSpec, LineKind, NodeDetail,
+            PortHint, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
@@ -46,7 +46,6 @@ pub fn extract_er(ed: &ErDiagram) -> DiagramResult<Unigraph> {
         seen.insert(name.to_string());
         nodes.push(UGNode {
             id: name.to_string(),
-            kind: ir::common::NodeKind::Atom,
             role: ir::common::NodeRole::Atom,
             shape: ShapeKind::Rectangle,
             label: ir::common::LabelOrMeasured::Spec(LabelSpec {
@@ -55,7 +54,6 @@ pub fn extract_er(ed: &ErDiagram) -> DiagramResult<Unigraph> {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            constraint: ir::common::NodeConstraint::Free,
             detail: NodeDetail::Entity { attrs },
         });
     };
@@ -90,14 +88,12 @@ pub fn extract_er(ed: &ErDiagram) -> DiagramResult<Unigraph> {
             kind: EdgeKind::Generic,
             label_text: r.label.clone(),
             label: None,
-            priority: EdgePriority::Primary,
             routing_hint: ir::common::RoutingHint::Orthogonal,
             arrow: ArrowSpec {
                 start: ArrowKind::None,
                 end: ArrowKind::None,
             },
             line_kind: LineKind::Solid,
-            repulsion: 1.0,
             cardinality: (
                 Some(map_cardinality(&r.cardinality_first)),
                 Some(map_cardinality(&r.cardinality_second)),

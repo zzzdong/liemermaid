@@ -44,14 +44,9 @@ pub(super) fn emit_timeline(items: &mut Vec<SceneItem>, gg: &Geograph) {
         miter_limit: 4.0,
     };
 
-    // 主轴方向由节点分布推断：LR（水平轴）→ x 差异主导；TD（垂直轴）→ y 差异主导。
-    let horizontal = if sections.len() >= 2 {
-        let a = sections[0].center;
-        let b = sections[1].center;
-        (b.y - a.y).abs() < (b.x - a.x).abs()
-    } else {
-        true
-    };
+    // 主轴方向直接取 UG 透传的 direction：此前靠前两个 section 的坐标差反推，
+    // 单 section 的 `timeline TD` 会被误判成水平轴。
+    let horizontal = gg.direction.is_horizontal();
     let axis_c = if horizontal {
         sections[0].center.y
     } else {
@@ -64,9 +59,6 @@ pub(super) fn emit_timeline(items: &mut Vec<SceneItem>, gg: &Geograph) {
         min_a = min_a.min(c);
         max_a = max_a.max(c);
     }
-    let span_mid = (min_a + max_a) / 2.0;
-    let _ = span_mid;
-
     // 标题（官方 `<text x="轴起点" y="20" font-size="4ex" font-weight="bold">`）：
     // 左对齐于主轴起点，基线在 section 块顶上方 30px。
     if let Some(title) = &gg.title

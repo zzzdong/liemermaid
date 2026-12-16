@@ -167,9 +167,12 @@ pub fn run(gg: &Geograph) -> SceneGraph {
         GraphFamily::Linear => timeline::emit_timeline(&mut items, gg),
         GraphFamily::Directed | GraphFamily::Grid => directed::emit_directed(&mut items, gg),
     }
+    // 稳定排序：同 z 保持发射顺序（叠放语义），不同 z 由小到大绘制。
+    // 这使得 painter 可以直接遍历 items，兑现 SceneGraph 的 z 序契约。
+    items.sort_by_key(|item| item.z());
     SceneGraph {
         size: gg.size,
-        background: gg.background,
+        background: theme::BACKGROUND,
         items,
     }
 }
@@ -200,6 +203,7 @@ fn edge_style(kind: EdgeKind, line: ir::common::LineKind) -> (Color, f64) {
 fn map_ends(kind: ArrowKind) -> EdgeEnds {
     match kind {
         ArrowKind::Arrow => EdgeEnds::Arrow,
+        ArrowKind::Open => EdgeEnds::ArrowOpen,
         ArrowKind::Circle => EdgeEnds::Circle,
         ArrowKind::Cross => EdgeEnds::Cross,
         ArrowKind::None => EdgeEnds::None,

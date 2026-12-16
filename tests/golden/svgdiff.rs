@@ -379,6 +379,31 @@ pub fn parse(svg: &str) -> Vec<El> {
         }
         buf.clear();
     }
+    // 画布背景矩形不是节点。liemermaid 的 SVG 根节点下有一个铺满 viewBox 的
+    // classless `<rect>`；`role_of` 会把无 class 的 rect 判为 node，使
+    // 「官方有节点而 ours 完全没有节点」的结构门槛永远不触发。
+    // 只移除「左上原点 + 无 class + 覆盖所有其它元素中心」的矩形，避免误删真节点。
+    if let Some(bg) = els.iter().position(|e| {
+        e.kind == Kind::Rect
+            && e.class.is_empty()
+            && e.text.is_empty()
+            && e.x.abs() < 1.0
+            && e.y.abs() < 1.0
+            && e.w > 0.0
+            && e.h > 0.0
+    }) {
+        let (bx, by, bw, bh) = (els[bg].x, els[bg].y, els[bg].w, els[bg].h);
+        let covers_all = els.iter().enumerate().all(|(i, e)| {
+            i == bg || {
+                let cx = e.x + e.w / 2.0;
+                let cy = e.y + e.h / 2.0;
+                (bx..bx + bw).contains(&cx) && (by..by + bh).contains(&cy)
+            }
+        });
+        if covers_all {
+            els.remove(bg);
+        }
+    }
     els
 }
 

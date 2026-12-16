@@ -76,6 +76,9 @@ pub(crate) fn hierarchy_geometry(
         });
     }
 
+    // Hierarchy 家族的契约：layout 只产出提交点坐标与分支成员关系；
+    // 分支线/合并曲线的几何由 materialize/gitgraph 按节点中心计算。
+    // 这里给 1×1 占位 bounds 而非真实矩形，是为了不制造两套会漂移的几何公式。
     let gg_containers: Vec<GGContainer> = ug
         .subgraphs
         .iter()

@@ -11,8 +11,7 @@ use crate::{
     builder::ir::{
         self,
         common::{
-            ArrowKind, ArrowSpec, EdgePriority, LabelSpec, LineKind, NodeDetail, PortHint, PortSet,
-            SizeHint,
+            ArrowKind, ArrowSpec, LabelSpec, LineKind, NodeDetail, PortHint, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
@@ -119,7 +118,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
             .collect();
         nodes.push(UGNode {
             id: cls.name.clone(),
-            kind: ir::common::NodeKind::Atom,
             role: ir::common::NodeRole::Atom,
             shape: ShapeKind::Rectangle,
             label: ir::common::LabelOrMeasured::Spec(LabelSpec {
@@ -128,7 +126,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            constraint: ir::common::NodeConstraint::Free,
             detail: NodeDetail::Class {
                 annotation: cls.annotation.clone(),
                 attrs,
@@ -145,7 +142,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
                 seen.insert(id.clone());
                 nodes.push(UGNode {
                     id: id.clone(),
-                    kind: ir::common::NodeKind::Atom,
                     role: ir::common::NodeRole::Atom,
                     shape: ShapeKind::Rectangle,
                     label: ir::common::LabelOrMeasured::Spec(LabelSpec {
@@ -154,7 +150,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
                     }),
                     ports: PortSet::default(),
                     size_hint: SizeHint::ByText,
-                    constraint: ir::common::NodeConstraint::Free,
                     detail: NodeDetail::Class {
                         annotation: None,
                         attrs: Vec::new(),
@@ -185,7 +180,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
             kind: map_relation_kind(&rel.kind),
             label_text: rel.label.clone(),
             label: None,
-            priority: EdgePriority::Primary,
             // 官方 class 关系线是曲线（path 贝塞尔），非正交折线。
             routing_hint: ir::common::RoutingHint::Spline,
             arrow: ArrowSpec {
@@ -193,7 +187,6 @@ pub fn extract_class(cd: &ClassDiagram) -> DiagramResult<Unigraph> {
                 end: end_arrow,
             },
             line_kind,
-            repulsion: 1.0,
             cardinality: (None, None),
             cardinality_text: (
                 rel.cardinality_first.clone(),

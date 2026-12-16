@@ -201,8 +201,10 @@ pub struct Geograph {
     /// 图家族（从 UG 透传）。materialize 据此一次分派到对应绘制器，
     /// 不再靠扫描节点详情猜测图类型。
     pub family: GraphFamily,
+    /// 主布局方向从 UG 透传：materialize（如 timeline 的横/纵主轴）不再靠
+    /// 节点分布反推方向，避免单 section 等退化输入被误判。
+    pub direction: Direction,
     pub size: Size,
-    pub background: lievisual::geometry::Color,
     pub nodes: Vec<GGNode>,
     pub edges: Vec<GGEdge>,
     pub containers: Vec<GGContainer>,

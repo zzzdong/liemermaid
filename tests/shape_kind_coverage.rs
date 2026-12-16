@@ -54,7 +54,7 @@ fn gg_with(shape: ShapeKind) -> Geograph {
     liemermaid::builder::ir::geograph::Geograph {
         family: liemermaid::builder::ir::unigraph::GraphFamily::Directed,
         size: Size::new(100.0, 100.0),
-        background: lievisual::geometry::Color::WHITE,
+        direction: liemermaid::builder::ir::common::Direction::TB,
         nodes: vec![node],
         edges: vec![edge],
         containers: vec![],

@@ -7,7 +7,9 @@ use crate::builder::ir::{
     geograph::GGNode,
     shape::{EdgeEnds, ShapeGeometry},
 };
-use crate::builder::structured::{ATTR_LINE_H, ENTITY_PAD, ER_ATTR_GAP, entity_header_h};
+use crate::builder::structured::{
+    ATTR_LINE_H, ENTITY_PAD, ER_ATTR_GAP, entity_header_h, er_attr_column_widths,
+};
 use crate::builder::theme;
 
 use super::{HAnchor, VAnchor, line_metrics, place_text};
@@ -69,7 +71,7 @@ pub(super) fn emit_entity_box(items: &mut Vec<SceneItem>, n: &GGNode) {
             TextAlign::Center,
             TextBaseline::Middle,
         );
-        let spans = label.spans.clone();
+        let spans = vec![RichSpan::new(label.text.clone(), ts.clone())];
         let position = place_text(
             &label.layout,
             &mut ts,
@@ -94,19 +96,8 @@ pub(super) fn emit_entity_box(items: &mut Vec<SceneItem>, n: &GGNode) {
         TextAlign::Left,
         TextBaseline::Alphabetic,
     );
-    let mut type_max = 0.0f64;
-    let mut name_max = 0.0f64;
-    let mut constraint_max = 0.0f64;
-    for a in attrs {
-        let tl = layout_text(&[RichSpan::new(a.type_.clone(), attr_ts.clone())], None);
-        let nl = layout_text(&[RichSpan::new(a.name.clone(), attr_ts.clone())], None);
-        type_max = type_max.max(tl.width);
-        name_max = name_max.max(nl.width);
-        if let Some(c) = &a.constraint {
-            let cl = layout_text(&[RichSpan::new(c.clone(), attr_ts.clone())], None);
-            constraint_max = constraint_max.max(cl.width);
-        }
-    }
+    // 列宽与 measure 阶段共用同一函数，避免框宽与列位置失配。
+    let (type_max, name_max, constraint_max) = er_attr_column_widths(attrs, &attr_ts);
     let type_x = rect.min_x() + ENTITY_PAD;
     let name_x = type_x + type_max + ER_ATTR_GAP;
     let constraint_x = if constraint_max > 0.0 {

@@ -205,7 +205,9 @@ pub(super) fn emit_directed(items: &mut Vec<SceneItem>, gg: &Geograph) {
                 TextAlign::Center,
                 TextBaseline::Middle,
             );
-            let spans = label.spans.clone();
+            // 用主题样式重建 span：measure 的 spans 只用于排版测量，
+            // 直接复用会让 PNG(vello，按 span.color 绘制) 与 SVG(块级样式) 不一致。
+            let spans = vec![RichSpan::new(label.text.clone(), style.clone())];
             // 直接复用 measure 阶段的排版结果定位文本，避免二次 shaping。
             let position = place_text(
                 &label.layout,
@@ -599,7 +601,7 @@ fn shape_to_geometry(shape: ShapeKind, center: Point, size: Size) -> ShapeGeomet
             center,
             radius: half_w.max(half_h),
             start_angle: 0.0,
-            end_angle: std::f64::consts::FRAC_PI_2,
+            sweep_angle: std::f64::consts::FRAC_PI_2,
         },
     }
 }

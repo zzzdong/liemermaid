@@ -46,3 +46,28 @@ pub(crate) fn entity_header_h(name_h: f64) -> f64 {
 pub(crate) fn entity_attrs_h(rows: usize) -> f64 {
     (rows as f64 * ATTR_LINE_H).max(SECTION_MIN_H)
 }
+
+/// ER 属性 type / name / constraint 三列的最大文本宽度。
+///
+/// measure 用它算整框宽度、materialize 用它定位各列；两侧必须同源，否则
+/// 改了列间距或字号时框宽与列位置会失配。
+pub(crate) fn er_attr_column_widths(
+    attrs: &[crate::builder::ir::common::EntityAttr],
+    style: &lievisual::text::TextStyle,
+) -> (f64, f64, f64) {
+    use lievisual::text::{RichSpan, layout_text};
+    let mut type_w = 0.0f64;
+    let mut name_w = 0.0f64;
+    let mut constraint_w = 0.0f64;
+    for a in attrs {
+        type_w =
+            type_w.max(layout_text(&[RichSpan::new(a.type_.clone(), style.clone())], None).width);
+        name_w =
+            name_w.max(layout_text(&[RichSpan::new(a.name.clone(), style.clone())], None).width);
+        if let Some(c) = &a.constraint {
+            constraint_w = constraint_w
+                .max(layout_text(&[RichSpan::new(c.clone(), style.clone())], None).width);
+        }
+    }
+    (type_w, name_w, constraint_w)
+}

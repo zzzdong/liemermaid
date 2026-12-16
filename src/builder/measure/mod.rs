@@ -7,7 +7,7 @@
 //!
 //! 字体尺寸等样式常量直接引用 `crate::builder::theme` 的 const（现状无 Theme 结构体）。
 
-use lievisual::geometry::{Color, Size};
+use lievisual::geometry::Size;
 use lievisual::text::{RichSpan, TextAlign, TextBaseline, TextStyle, layout_text};
 
 use crate::builder::ir::{self, common::*};
@@ -20,8 +20,11 @@ const NODE_PAD_Y: f64 = theme::NODE_PAD_Y;
 const FONT_SIZE: f64 = theme::FONT_SIZE;
 
 /// 带官方行高的文本样式（见 [`theme::text_style`]）。
+///
+/// 颜色取主题默认色而非硬编码黑色：measure 产出的 spans 虽只用于排版，
+/// 但若是黑色，任何直接消费它的路径都会渲染成黑色并绕过主题。
 fn text_style(size: f64, align: TextAlign, baseline: TextBaseline) -> TextStyle {
-    theme::text_style(Color::BLACK, size, align, baseline)
+    theme::text_style(theme::TEXT_COLOR, size, align, baseline)
 }
 
 /// 测量 UG 中所有节点与边标签，返回带尺寸的 UG'（结构同 UG，label 转为 Measured）。
@@ -76,21 +79,29 @@ fn measure_node_label(
         return label.clone();
     };
     let text = spec.text.clone();
+    // `LabelSpec.spans` 是公共契约：调用方提供的富文本必须参与排版与尺寸计算，
+    // 否则自定义字号/字重会被静默丢弃，节点尺寸也按默认字号算错。
+    let spans = if spec.spans.is_empty() {
+        vec![RichSpan::new(
+            text.clone(),
+            text_style(FONT_SIZE, TextAlign::Center, TextBaseline::Middle),
+        )]
+    } else {
+        spec.spans.clone()
+    };
 
     // 固定尺寸节点（state 的 start/end/bar）：直接给默认尺寸，不依赖文本。
     if let SizeHint::Fixed(fixed) = size_hint {
-        let style = text_style(FONT_SIZE, TextAlign::Center, TextBaseline::Middle);
-        let layout = layout_text(&[RichSpan::new(text.clone(), style.clone())], None);
+        let layout = layout_text(&spans, None);
         return LabelOrMeasured::Measured(MeasuredLabel {
-            text: text.clone(),
-            spans: vec![RichSpan::new(text, style)],
+            text,
+            spans,
             layout,
             size: fixed,
         });
     }
 
-    let text_style = text_style(FONT_SIZE, TextAlign::Center, TextBaseline::Middle);
-    let layout = layout_text(&[RichSpan::new(text.clone(), text_style.clone())], None);
+    let layout = layout_text(&spans, None);
     let text_w = layout.width;
     let text_h = layout.height;
 
@@ -118,8 +129,8 @@ fn measure_node_label(
     );
 
     LabelOrMeasured::Measured(MeasuredLabel {
-        text: text.clone(),
-        spans: vec![RichSpan::new(text, text_style)],
+        text,
+        spans,
         layout,
         size,
     })
@@ -129,7 +140,7 @@ fn measure_node_label(
 // 与 materialize 共用同一来源（否则分隔线位置与整框高度会失配）。
 use crate::builder::structured::{
     CLASS_PAD, ENTITY_PAD, ER_ATTR_GAP, SMALL_FONT, class_header_h, class_section_h,
-    entity_attrs_h, entity_header_h,
+    entity_attrs_h, entity_header_h, er_attr_column_widths,
 };
 
 /// 结构化节点（类框 / 实体框）的多栏尺寸测量。
@@ -184,19 +195,7 @@ fn measure_structured_label(label: &LabelOrMeasured, detail: &NodeDetail) -> Lab
 
             // 属性分 type / name / constraint 三列（官方 ER 属性继承根字号 16px）。
             let attr_style = text_style(FONT_SIZE, TextAlign::Left, TextBaseline::Top);
-            let mut type_w = 0.0f64;
-            let mut name_w = 0.0f64;
-            let mut constraint_w = 0.0f64;
-            for a in attrs {
-                let tl = layout_text(&[RichSpan::new(a.type_.clone(), attr_style.clone())], None);
-                let nl = layout_text(&[RichSpan::new(a.name.clone(), attr_style.clone())], None);
-                type_w = type_w.max(tl.width);
-                name_w = name_w.max(nl.width);
-                if let Some(c) = &a.constraint {
-                    let cl = layout_text(&[RichSpan::new(c.clone(), attr_style.clone())], None);
-                    constraint_w = constraint_w.max(cl.width);
-                }
-            }
+            let (type_w, name_w, constraint_w) = er_attr_column_widths(attrs, &attr_style);
             let attrs_w = if attrs.is_empty() {
                 0.0
             } else {

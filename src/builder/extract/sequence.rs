@@ -17,9 +17,8 @@ use crate::{
     },
     builder::ir::{
         common::{
-            ArrowKind, ArrowSpec, DiagramMeta, EdgePriority, LabelOrMeasured, LabelSpec, LineKind,
-            NodeConstraint, NodeDetail, NodeKind, NodeRole, PortHint, PortSet, RoutingHint,
-            SequenceNotePlacement, SizeHint,
+            ArrowKind, ArrowSpec, DiagramMeta, LabelOrMeasured, LabelSpec, LineKind, NodeDetail,
+            NodeRole, PortHint, PortSet, RoutingHint, SequenceNotePlacement, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, SequenceRow, UGEdge, UGNode, Unigraph},
@@ -33,8 +32,9 @@ pub fn map_message_arrow(arrow: &MessageArrow) -> ArrowSpec {
         MessageArrow::Solid
         | MessageArrow::SolidTip
         | MessageArrow::Dashed
-        | MessageArrow::DashedTip
-        | MessageArrow::Open => (ArrowKind::None, ArrowKind::Arrow),
+        | MessageArrow::DashedTip => (ArrowKind::None, ArrowKind::Arrow),
+        // `-)` / `--)` 是官方的开口箭头，不能降级成实心三角。
+        MessageArrow::Open => (ArrowKind::None, ArrowKind::Open),
         MessageArrow::Cross => (ArrowKind::None, ArrowKind::Cross),
         MessageArrow::Both => (ArrowKind::Arrow, ArrowKind::Arrow),
     };
@@ -81,7 +81,6 @@ fn ensure_participant(
     let display = alias.unwrap_or(name).to_string();
     nodes.push(UGNode {
         id: name.to_string(),
-        kind: NodeKind::Atom,
         role: NodeRole::Lifeline,
         shape: ShapeKind::Rounded,
         label: LabelOrMeasured::Spec(LabelSpec {
@@ -90,7 +89,6 @@ fn ensure_participant(
         }),
         ports: PortSet::default(),
         size_hint: SizeHint::ByText,
-        constraint: NodeConstraint::Free,
         detail: NodeDetail::None,
     });
     i
@@ -125,11 +123,9 @@ fn collect_items(
                     kind: EdgeKind::SequenceMessage,
                     label_text: m.text.clone(),
                     label: None,
-                    priority: EdgePriority::Primary,
                     routing_hint: RoutingHint::Orthogonal,
                     arrow: map_message_arrow(&m.arrow),
                     line_kind: map_message_line(&m.arrow),
-                    repulsion: 1.0,
                     cardinality: (None, None),
                     cardinality_text: (None, None),
                 });
@@ -160,7 +156,6 @@ fn collect_items(
                 };
                 nodes.push(UGNode {
                     id: nid.clone(),
-                    kind: NodeKind::Atom,
                     role: NodeRole::Virtual,
                     shape: ShapeKind::Rounded,
                     label: LabelOrMeasured::Spec(LabelSpec {
@@ -169,7 +164,6 @@ fn collect_items(
                     }),
                     ports: PortSet::default(),
                     size_hint: SizeHint::ByText,
-                    constraint: NodeConstraint::Free,
                     detail: NodeDetail::SequenceNote {
                         text: n.text.clone(),
                         targets: n.targets.clone(),

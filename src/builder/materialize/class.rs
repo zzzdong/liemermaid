@@ -114,7 +114,8 @@ pub(super) fn emit_class_box(items: &mut Vec<SceneItem>, n: &GGNode) {
             TextBaseline::Middle,
         )
         .with_weight(FontWeight::Bold);
-        let spans = label.spans.clone();
+        // 类名加粗由 ts 决定；measure 的 spans 是默认字重，复用会抵消主题样式。
+        let spans = vec![RichSpan::new(label.text.clone(), ts.clone())];
         let layout = layout_text(&spans, None);
         let position = place_text(
             &layout,

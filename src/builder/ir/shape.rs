@@ -66,7 +66,8 @@ pub enum ShapeGeometry {
         center: Point,
         radius: f64,
         start_angle: f64,
-        end_angle: f64,
+        /// 扫过的角度（不是绝对终点角），与 `Element::pie` 的第四参一致。
+        sweep_angle: f64,
     },
 }
 

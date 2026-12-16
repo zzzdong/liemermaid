@@ -7,8 +7,7 @@ use crate::{
     ast::PieDiagram,
     builder::ir::{
         common::{
-            DiagramMeta, LabelOrMeasured, LabelSpec, NodeConstraint, NodeDetail, NodeKind,
-            NodeRole, PortSet, SizeHint,
+            DiagramMeta, LabelOrMeasured, LabelSpec, NodeDetail, NodeRole, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{GraphFamily, UGNode, Unigraph},
@@ -36,7 +35,6 @@ pub fn extract_pie(pie: &PieDiagram) -> DiagramResult<Unigraph> {
         total += value;
         nodes.push(UGNode {
             id: format!("slice{}", i),
-            kind: NodeKind::Atom,
             role: NodeRole::Atom,
             shape: ShapeKind::PieSlice,
             label: LabelOrMeasured::Spec(LabelSpec {
@@ -45,16 +43,17 @@ pub fn extract_pie(pie: &PieDiagram) -> DiagramResult<Unigraph> {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            constraint: NodeConstraint::Free,
             detail: NodeDetail::PieSlice {
                 label: d.label.clone(),
                 value,
             },
         });
     }
-    if !pie.data.is_empty() && total <= 0.0 {
+    // 单项 finite 不代表累加结果 finite：两个 1e308 会溢出成 inf，
+    // 之后 sweep = 2π·value/inf = 0 会画出空饼图而不是报错。
+    if !pie.data.is_empty() && (!total.is_finite() || total <= 0.0) {
         return Err(DiagramError::InvalidData(
-            "pie values must sum to a positive number".to_string(),
+            "pie values must sum to a finite positive number".to_string(),
         ));
     }
 

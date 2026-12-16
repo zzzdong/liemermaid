@@ -14,9 +14,8 @@ use crate::{
     ast::{GitGraphDiagram, GitGraphStatement},
     builder::ir::{
         common::{
-            ArrowSpec, ContainerKind, DiagramMeta, EdgePriority, LabelOrMeasured, LabelSpec,
-            LineKind, NodeConstraint, NodeDetail, NodeKind, NodeRole, PortHint, PortSet,
-            RoutingHint, SizeHint,
+            ArrowSpec, ContainerKind, DiagramMeta, LabelOrMeasured, LabelSpec, LineKind,
+            NodeDetail, NodeRole, PortHint, PortSet, RoutingHint, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{EdgeKind, GraphFamily, UGEdge, UGNode, UGSubgraph, Unigraph},
@@ -61,11 +60,9 @@ fn emit_commit(
             kind: EdgeKind::Generic,
             label_text: None,
             label: None,
-            priority: EdgePriority::Primary,
             routing_hint: RoutingHint::Orthogonal,
             arrow: ArrowSpec::default(),
             line_kind: LineKind::Solid,
-            repulsion: 1.0,
             cardinality: (None, None),
             cardinality_text: (None, None),
         });
@@ -73,7 +70,6 @@ fn emit_commit(
     }
     nodes.push(UGNode {
         id: id.clone(),
-        kind: NodeKind::Atom,
         role: NodeRole::Atom,
         shape: ShapeKind::Circle,
         label: LabelOrMeasured::Spec(LabelSpec {
@@ -82,7 +78,6 @@ fn emit_commit(
         }),
         ports: PortSet::default(),
         size_hint: SizeHint::ByText,
-        constraint: NodeConstraint::Free,
         detail: NodeDetail::GitCommit {
             branch: branch.to_string(),
             id: explicit_id.map(str::to_string),

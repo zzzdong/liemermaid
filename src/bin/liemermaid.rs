@@ -4,7 +4,7 @@ use clap::{Parser, ValueEnum};
 use liemermaid::render;
 use liemermaid::render_png;
 
-#[derive(ValueEnum, Clone, Debug)]
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 enum Format {
     Png,
     Svg,
@@ -41,27 +41,44 @@ struct Args {
     #[arg(short, long, value_enum)]
     format: Option<Format>,
 
-    /// 画布宽度（像素）
-    #[arg(short = 'W', long, default_value_t = 800)]
+    /// 画布宽度（像素，1..=8192）
+    #[arg(short = 'W', long, default_value_t = 800,
+          value_parser = clap::value_parser!(u32).range(1..=8192))]
     width: u32,
 
-    /// 画布高度（像素）
-    #[arg(short = 'H', long, default_value_t = 600)]
+    /// 画布高度（像素，1..=8192）
+    #[arg(short = 'H', long, default_value_t = 600,
+          value_parser = clap::value_parser!(u32).range(1..=8192))]
     height: u32,
 }
 
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
 
+    if args.input == args.output {
+        return Err(anyhow::anyhow!("输入与输出路径不能相同（避免覆盖源文件）"));
+    }
+
     // 读取 mmd 文本
     let mmd = std::fs::read_to_string(&args.input)
         .map_err(|e| anyhow::anyhow!("读取输入文件失败 {}: {}", args.input.display(), e))?;
 
+    // 显式 --format 与输出扩展名冲突时报错，避免写出名实不符的文件。
+    if let Some(explicit) = args.format
+        && let Some(inferred) = infer_format_from_ext(&args.output)
+        && explicit != inferred
+    {
+        return Err(anyhow::anyhow!(
+            "--format 与输出扩展名不一致：显式 {:?}，扩展名推断 {:?}",
+            explicit,
+            inferred
+        ));
+    }
+
     // 推断输出格式
     let format = args
         .format
-        .clone()
-        .or_else(|| infer_format_from_ext(&args.output))
+        .or(infer_format_from_ext(&args.output))
         .ok_or_else(|| {
             anyhow::anyhow!(
                 "无法从扩展名 '{}' 推断输出格式。请使用 -f/--format 或支持的后缀 (.png, .svg)。",

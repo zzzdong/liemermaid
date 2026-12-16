@@ -1055,6 +1055,8 @@ fn spline_route_safe(
             break;
         }
     }
+    // 极端兜底（所有候选均与已有通道冲突且放宽后仍不可用）：保留朴素曲线。
+    // 正常图上 all_min/all_max 外侧通道必然可用，这条路径不应被触发。
     let Some((_, ch)) = best else { return naive };
     used_channels.push((ch, top, bot));
 
@@ -1151,6 +1153,15 @@ fn orthogonal_route(
         candidates.push(base_trunk + step as f64 * OFFSET_STEP);
         candidates.push(base_trunk - step as f64 * OFFSET_STEP);
     }
+    // 局部 ±96px 搜索无法绕过宽节点/宽容器：补上所有障碍外侧的候选，
+    // 与 spline 路由保持一致，避免「尽力避障」退化成必然穿障碍。
+    let (all_min, all_max) = if vertical_main {
+        (obstacles.all_min_x, obstacles.all_max_x)
+    } else {
+        (obstacles.all_min_x_t, obstacles.all_max_x_t)
+    };
+    candidates.push(all_max + CHANNEL_MARGIN);
+    candidates.push(all_min - CHANNEL_MARGIN);
     let mut best: Option<(usize, bool, f64, Vec<Point>)> = None;
     for trunk in candidates {
         let pts = build(trunk);
@@ -1769,7 +1780,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes,
             edges,
             containers: vec![],
@@ -1828,7 +1839,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A", 0.0, 0.0, 60.0, 40.0),
                 mk_node("B", 0.0, 150.0, 60.0, 40.0),
@@ -1875,7 +1886,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("Input", 0.0, 104.0, 60.0, 40.0),
                 mk_node("Decision", 0.0, 208.0, 60.0, 40.0),
@@ -1911,7 +1922,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A", 0.0, 0.0, 60.0, 40.0),
                 mk_node("B", 200.0, 0.0, 60.0, 40.0),
@@ -1947,7 +1958,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A", 0.0, 0.0, 60.0, 40.0),
                 mk_node("B", 0.0, 150.0, 60.0, 40.0),
@@ -1983,7 +1994,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![mk_node("B", 0.0, 0.0, 120.0, 60.0)],
             edges: vec![mk_edge("B", "B")],
             containers: vec![],
@@ -2013,7 +2024,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("B", 0.0, 0.0, 120.0, 60.0),
                 mk_node("C", 0.0, 140.0, 120.0, 60.0),
@@ -2073,7 +2084,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A", 0.0, -140.0, 60.0, 40.0),
                 mk_node("B", 0.0, 200.0, 60.0, 40.0),
@@ -2110,7 +2121,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A", 0.0, 0.0, 60.0, 40.0),
                 mk_node("B", 0.0, 80.0, 60.0, 40.0),
@@ -2136,7 +2147,7 @@ mod tests {
         let mut gg = Geograph {
             family: crate::builder::ir::unigraph::GraphFamily::Directed,
             size: lievisual::geometry::Size::new(0.0, 0.0),
-            background: lievisual::geometry::Color::default(),
+            direction: crate::builder::ir::common::Direction::TB,
             nodes: vec![
                 mk_node("A1", -30.0, 0.0, 60.0, 40.0),
                 mk_node("A2", 30.0, 0.0, 60.0, 40.0),

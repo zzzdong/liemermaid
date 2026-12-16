@@ -147,8 +147,8 @@ pub fn run(ug: &ir::Unigraph) -> Geograph {
 
     let mut gg = Geograph {
         family: ug.family,
+        direction: ug.direction,
         size: Size::new(0.0, 0.0),
-        background: theme::BACKGROUND,
         nodes: gg_nodes,
         edges: gg_edges,
         containers: Vec::new(),
@@ -162,10 +162,14 @@ pub fn run(ug: &ir::Unigraph) -> Geograph {
         route_edges(&mut gg, ug.direction, &containers);
     }
 
-    // ER/通用边的关系标签锚点：路由完成后取路径弧长中点。
-    for e in &mut gg.edges {
-        if e.label_text.as_deref().is_some_and(|s| !s.is_empty()) {
-            e.label_anchor = Some(e.route.midpoint());
+    // 通用边（路由后的 ER/flowchart）取路径中点为标签锚点。
+    // Sequence 家族在 sequence_geometry 里已给出专用锚点（消息线上方 6px），
+    // 且 needs_routing=false 时 route 为空，通用后处理绝不能覆盖它。
+    if needs_routing {
+        for e in &mut gg.edges {
+            if e.label_anchor.is_none() && e.label_text.as_deref().is_some_and(|s| !s.is_empty()) {
+                e.label_anchor = Some(e.route.midpoint());
+            }
         }
     }
     gg.containers = containers;

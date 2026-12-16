@@ -6,7 +6,7 @@
 
 use crate::ast::{ArrowType, Edge, Flowchart, Node, NodeShape, Subgraph};
 use crate::parser::common::{
-    PResult, attempt, bare_label, direction, has_input, identifier, inline_ws,
+    PResult, attempt, bare_label, consume_end, direction, has_input, identifier, inline_ws,
     inline_ws_and_comments, keyword, peek_end, rest_of_line, shape_label, skip_ws_and_comments,
     ws1,
 };
@@ -253,12 +253,40 @@ fn chain_edges<'i>(input: &mut &'i str) -> PResult<'i, (Vec<Edge>, Vec<Node>)> {
 
 // ---------- 子图 ----------
 
-fn subgraph<'i>(input: &mut &'i str) -> PResult<'i, Subgraph> {
-    let _ = "subgraph".parse_next(input)?;
-    skip_ws_and_comments(input)?;
+/// 子图嵌套深度上限。未闭合的子图会让 `attempt` 回滚后逐行重试后缀，形成指数级
+/// 回溯（20 行未闭合 `subgraph` 实测 13 秒）；显式深度上限把复杂度限制在可控范围。
+const MAX_SUBGRAPH_DEPTH: usize = 64;
 
-    // 标题：subgraph 后整行剩余文本（到换行），支持多词（如 `backend services`）。
-    let title = opt(rest_of_line).parse_next(input)?;
+/// 判断当前位置是否明确以子图关键字开头（带词边界）。
+///
+/// 已确认是子图时绝不能用 `attempt` 包裹：回滚后主循环会跳过一行再重试后缀，
+/// 对未闭合子图形成指数级回溯（实测 20 行 13 秒）。直接调用并传播错误既是
+/// 性能修复，也让「未闭合子图」正确报为语法错误而不是被静默吞掉。
+fn looks_like_subgraph(input: &str) -> bool {
+    let rest = input.trim_start_matches(|c: char| c.is_whitespace() || c == ';');
+    rest.get(..8)
+        .is_some_and(|s| s.eq_ignore_ascii_case("subgraph"))
+        && rest[8..]
+            .chars()
+            .next()
+            .is_none_or(|c| c.is_whitespace() || c == ';' || c == '\n' || c == '\r')
+}
+
+fn subgraph<'i>(input: &mut &'i str, depth: usize) -> PResult<'i, Subgraph> {
+    if depth >= MAX_SUBGRAPH_DEPTH {
+        return Err(winnow::error::InputError::at(*input));
+    }
+    // 词边界：避免把 `subgraphX` 这类以关键字开头的节点 id 当成子图。
+    let _ = keyword("subgraph").parse_next(input)?;
+
+    // 标题只取本行剩余文本。`skip_ws_and_comments` 会跨行，若先跳空白再取行剩余，
+    // 无标题的 `subgraph` 会把下一行语句吞成标题。
+    let first_line = input.split_once('\n').map_or(*input, |(line, _)| line);
+    let title = if first_line.trim().is_empty() {
+        None
+    } else {
+        Some(rest_of_line.parse_next(input)?)
+    };
     skip_ws_and_comments(input)?;
 
     // 子图内部方向（可选）：保留到 AST，不再解析后丢弃。
@@ -276,8 +304,8 @@ fn subgraph<'i>(input: &mut &'i str) -> PResult<'i, Subgraph> {
         }
 
         // 嵌套子图：保留层级结构（旧实现把内层节点/边并入外层，容器嵌套信息丢失）。
-        if let Some(sub) = attempt(subgraph, input) {
-            subgraphs.push(sub);
+        if looks_like_subgraph(input) {
+            subgraphs.push(subgraph(input, depth + 1)?);
             continue;
         }
         // 边（含链式与 `&` 多端点）。必须**先于**节点声明尝试：
@@ -307,7 +335,8 @@ fn subgraph<'i>(input: &mut &'i str) -> PResult<'i, Subgraph> {
         }
     }
 
-    let _ = "end".parse_next(input)?;
+    // 词边界 + 深度上限（见 MAX_SUBGRAPH_DEPTH）共同约束未闭合子图的回溯。
+    consume_end(input)?;
 
     // 将内部边的端点补为节点（若没有显式节点定义），与顶层流程图一致。
     // 仅处理本层直接边；嵌套子图的成员由各自 `subgraph()` 补齐。
@@ -357,8 +386,8 @@ pub fn flowchart_diagram<'i>(input: &mut &'i str) -> PResult<'i, Flowchart> {
             break;
         }
 
-        if let Some(sub) = attempt(subgraph, input) {
-            subgraphs.push(sub);
+        if looks_like_subgraph(input) {
+            subgraphs.push(subgraph(input, 0)?);
             continue;
         }
         // 边先于节点声明：`A[Start] --> B[End]` 的端点形状需由边解析器登记。

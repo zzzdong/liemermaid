@@ -49,39 +49,48 @@ fn seq_note_box_x(
         return (0.0, 160.0);
     };
     let text_w = sizes.get(&note.id).map(|s| s.width).unwrap_or(120.0);
+    // 先解析出全部已知列。`Note left of Ghost` 这类目标参与者未声明时，下面的
+    // fold(INFINITY/NEG_INFINITY) 会把 inf 传播到备注框坐标乃至画布尺寸，
+    // Over 分支还会算出 NaN。统一回退到第一列，保证输出始终是有限几何。
+    let cols: Vec<usize> = targets
+        .iter()
+        .filter_map(|t| col_of.get(t.as_str()).copied())
+        .collect();
+    let w = (text_w + 10.0).clamp(100.0, 200.0);
+    if cols.is_empty() {
+        let anchor = col_centers.first().copied().unwrap_or(0.0);
+        return match placement {
+            NP::Over => (anchor - w / 2.0, w),
+            NP::LeftOf => (anchor - w - 10.0, w),
+            NP::RightOf => (anchor + 10.0, w),
+        };
+    }
     match placement {
         NP::Over => {
-            let mut min_x = f64::INFINITY;
-            let mut max_x = f64::NEG_INFINITY;
-            for t in targets {
-                if let Some(&ci) = col_of.get(t.as_str()) {
-                    min_x = min_x.min(col_centers[ci] - col_widths[ci] / 2.0);
-                    max_x = max_x.max(col_centers[ci] + col_widths[ci] / 2.0);
-                }
-            }
-            if targets.is_empty() {
-                return (0.0, 160.0);
-            }
+            let min_x = cols
+                .iter()
+                .map(|&ci| col_centers[ci] - col_widths[ci] / 2.0)
+                .fold(f64::INFINITY, f64::min);
+            let max_x = cols
+                .iter()
+                .map(|&ci| col_centers[ci] + col_widths[ci] / 2.0)
+                .fold(f64::NEG_INFINITY, f64::max);
             let span = max_x - min_x;
             let w = (span + 30.0).max(160.0);
             (min_x - (w - span) / 2.0, w)
         }
         NP::LeftOf => {
-            let min_x = targets
+            let min_x = cols
                 .iter()
-                .filter_map(|t| col_of.get(t.as_str()))
                 .map(|&ci| col_centers[ci] - col_widths[ci] / 2.0)
                 .fold(f64::INFINITY, f64::min);
-            let w = (text_w + 10.0).clamp(100.0, 200.0);
             (min_x - w - 10.0, w)
         }
         NP::RightOf => {
-            let max_x = targets
+            let max_x = cols
                 .iter()
-                .filter_map(|t| col_of.get(t.as_str()))
                 .map(|&ci| col_centers[ci] + col_widths[ci] / 2.0)
                 .fold(f64::NEG_INFINITY, f64::max);
-            let w = (text_w + 10.0).clamp(100.0, 200.0);
             (max_x + 10.0, w)
         }
     }
@@ -193,18 +202,31 @@ pub(crate) fn sequence_geometry(
                     dividers.push((bid.clone(), label.clone(), cur_y));
                     prev_y = cur_y;
                     cur_y += SEQ_DIVIDER_H;
+                    // 分隔线是块内内容：不更新 last_content 会让父块底边停在分隔线之上，
+                    // 绘制出的虚线落在边框外。
+                    for f in &mut stack {
+                        f.last_content = Some(cur_y);
+                    }
                 }
                 SequenceRow::BlockEnd(_) => {
                     if let Some(f) = stack.pop() {
                         let bottom = f.last_content.unwrap_or(f.top) + SEQ_BLOCK_PAD;
                         block_geo.push((f.id, f.label, f.depth, f.top, bottom));
                         cur_y = bottom + SEQ_MSG_SPACING;
+                        // 嵌套块结束后，父帧的内容底至少延伸到子块底边。
+                        for parent in &mut stack {
+                            parent.last_content = Some(bottom);
+                        }
                     }
                     prev_y = cur_y;
                 }
             }
         }
-        for (actor, starts) in open_act {
+        // HashMap 迭代顺序随随机种子变化；未闭合的激活条必须按参与者名排序输出，
+        // 否则同输入会生成元素顺序不同的 GG/SVG，破坏 golden 的字节稳定性。
+        let mut unclosed: Vec<_> = open_act.into_iter().collect();
+        unclosed.sort_by(|a, b| a.0.cmp(b.0));
+        for (actor, starts) in unclosed {
             for y0 in starts {
                 act_spans.push((actor.to_string(), y0, cur_y));
             }

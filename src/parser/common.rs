@@ -3,7 +3,7 @@
 use winnow::{
     Parser,
     ascii::{multispace0, multispace1},
-    combinator::{alt, opt, peek},
+    combinator::{alt, opt},
     error::InputError,
     token::{one_of, take_until, take_while},
 };
@@ -96,11 +96,15 @@ pub fn inline_ws_and_comments<'i>(input: &mut &'i str) -> PResult<'i, ()> {
     Ok(())
 }
 
-/// 行注释：`%%` 直到行尾
+/// 行注释：`%%` 直到行尾（含 EOF 无换行的情况）。
+///
+/// 用 `take_while(0..)` 而非 `take_until(1.., '\n')`：后者在注释位于文件末尾且没有换行时
+/// 会失败，但此时 `%%` 已被消费，`skip_ws_and_comments` 只按 `is_ok()` 判断前进与否，
+/// 于是注释正文会被留在输入流中被当成语句解析（幽灵节点/消息）。
 pub fn line_comment<'i>(input: &mut &'i str) -> PResult<'i, ()> {
     let _ = "%%".parse_next(input)?;
-    let _ = take_until(1.., '\n').parse_next(input)?;
-    let _ = opt('\n').parse_next(input)?;
+    let _ = take_while(0.., |c: char| c != '\n' && c != '\r').parse_next(input)?;
+    let _ = opt(alt(("\r\n", "\n"))).parse_next(input)?;
     Ok(())
 }
 
@@ -185,9 +189,26 @@ pub fn consume_line<'i>(input: &mut &'i str) -> PResult<'i, ()> {
     Ok(())
 }
 
-/// 前瞻 `end` 关键字（不消耗）
+/// 前瞻 `end` 关键字（不消耗），要求词边界：行尾/空白/分号。
+///
+/// 纯前缀匹配会把合法 id（如 `endPoint[End]`）当成子图结束，导致子图被提前截断、
+/// 节点被拆成 `Point` 与 `end` 两个幽灵节点。
 pub fn peek_end<'i>(input: &mut &'i str) -> PResult<'i, &'i str> {
-    peek("end").parse_next(input)
+    let rest = input
+        .strip_prefix("end")
+        .ok_or_else(|| InputError::at(*input))?;
+    if rest.is_empty() || rest.starts_with(|c: char| c.is_whitespace() || c == ';' || c == ')') {
+        Ok("end")
+    } else {
+        Err(InputError::at(*input))
+    }
+}
+
+/// 消费带词边界的 `end` 关键字。
+pub fn consume_end<'i>(input: &mut &'i str) -> PResult<'i, ()> {
+    peek_end(input)?;
+    let _ = "end".parse_next(input)?;
+    Ok(())
 }
 
 // ---------- 标识符与文本 ----------

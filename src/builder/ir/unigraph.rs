@@ -102,7 +102,6 @@ pub struct UGSubgraph {
 #[derive(Debug, Clone)]
 pub struct UGNode {
     pub id: NodeId,
-    pub kind: NodeKind,
     pub role: NodeRole,
     /// 几何形状类别（拓扑属性，非颜色）：layout 据其算端口/尺寸。
     pub shape: ShapeKind,
@@ -110,7 +109,6 @@ pub struct UGNode {
     pub label: LabelOrMeasured,
     pub ports: PortSet,
     pub size_hint: SizeHint,
-    pub constraint: NodeConstraint,
     /// 结构化节点详情（类框 / 实体框等），None 为普通单栏节点。
     pub detail: NodeDetail,
 }
@@ -128,13 +126,10 @@ pub struct UGEdge {
     pub label_text: Option<String>,
     /// 边标签（Stage 1.5 测量后填充）。
     pub label: Option<MeasuredLabel>,
-    pub priority: EdgePriority,
     pub routing_hint: RoutingHint,
     pub arrow: ArrowSpec,
     /// 线型（实线 / 虚线 / 粗线 / 不可见），来自箭头语法，materialize 据此设样式。
     pub line_kind: LineKind,
-    /// 与其他边 / 节点的排斥强度（默认 1.0）。
-    pub repulsion: f64,
     /// ER 关系基数（source 端, target 端），非 ER 边为 (None, None)。
     pub cardinality: (Option<ErCardinality>, Option<ErCardinality>),
     /// class 关系基数文本（`"1"` / `"*"` / `"many"` 等），非 class 边为 (None, None)。

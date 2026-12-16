@@ -21,7 +21,7 @@ use crate::{
     ast::{State, StateDiagram, StateStmt},
     builder::ir::{
         self,
-        common::{ArrowKind, ArrowSpec, EdgePriority, LabelSpec, PortHint, PortSet, SizeHint},
+        common::{ArrowKind, ArrowSpec, LabelSpec, PortHint, PortSet, SizeHint},
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, UGSubgraph, Unigraph},
     },
@@ -86,7 +86,6 @@ fn push_node(
     };
     nodes.push(UGNode {
         id,
-        kind: ir::common::NodeKind::Atom,
         role: ir::common::NodeRole::Atom,
         shape,
         label: ir::common::LabelOrMeasured::Spec(LabelSpec {
@@ -95,7 +94,6 @@ fn push_node(
         }),
         ports: PortSet::default(),
         size_hint,
-        constraint: ir::common::NodeConstraint::Free,
         detail: ir::common::NodeDetail::None,
     });
 }
@@ -206,7 +204,6 @@ pub fn extract_state(sd: &StateDiagram) -> DiagramResult<Unigraph> {
                 kind: EdgeKind::StateTransition,
                 label_text: label,
                 label: None,
-                priority: EdgePriority::Primary,
                 // 官方 state 转移线是曲线（transition path 含 C 贝塞尔）。
                 routing_hint: ir::common::RoutingHint::Spline,
                 arrow: ArrowSpec {
@@ -214,7 +211,6 @@ pub fn extract_state(sd: &StateDiagram) -> DiagramResult<Unigraph> {
                     end: ArrowKind::Arrow,
                 },
                 line_kind: ir::common::LineKind::Solid,
-                repulsion: 1.0,
                 cardinality: (None, None),
                 cardinality_text: (None, None),
             });

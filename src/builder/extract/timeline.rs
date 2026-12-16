@@ -8,8 +8,7 @@ use crate::{
     ast::{TimelineDiagram, TimelineDirection},
     builder::ir::{
         common::{
-            DiagramMeta, LabelOrMeasured, LabelSpec, NodeConstraint, NodeDetail, NodeKind,
-            NodeRole, PortSet, SizeHint,
+            DiagramMeta, LabelOrMeasured, LabelSpec, NodeDetail, NodeRole, PortSet, SizeHint,
         },
         shape::ShapeKind,
         unigraph::{GraphFamily, UGNode, Unigraph},
@@ -25,7 +24,6 @@ pub fn extract_timeline(td: &TimelineDiagram) -> DiagramResult<Unigraph> {
         .enumerate()
         .map(|(i, sec)| UGNode {
             id: format!("sec{}", i),
-            kind: NodeKind::Atom,
             role: NodeRole::Atom,
             shape: ShapeKind::Rounded,
             label: LabelOrMeasured::Spec(LabelSpec {
@@ -34,7 +32,6 @@ pub fn extract_timeline(td: &TimelineDiagram) -> DiagramResult<Unigraph> {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            constraint: NodeConstraint::Free,
             detail: NodeDetail::TimelineSection {
                 events: sec.events.clone(),
             },

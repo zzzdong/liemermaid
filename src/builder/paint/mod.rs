@@ -114,8 +114,8 @@ fn geometry_to_element(geometry: &ShapeGeometry, style: FillStrokeStyle) -> Elem
             center,
             radius,
             start_angle,
-            end_angle,
-        } => Element::pie(*center, *radius, *start_angle, *end_angle, style),
+            sweep_angle,
+        } => Element::pie(*center, *radius, *start_angle, *sweep_angle, style),
     }
 }
 

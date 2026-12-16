@@ -40,9 +40,9 @@ pub fn sequence_diagram<'i>(input: &mut &'i str) -> PResult<'i, SequenceDiagram>
             participants.push(p);
             continue;
         }
-        // 分组块
-        if let Some(stmt) = attempt(block_statement, input) {
-            statements.push(stmt);
+        // 分组块：已确认是块关键字时直接解析，失败即为语法错误（避免回滚重试）。
+        if looks_like_block(input) {
+            statements.push(block_statement(input, 0)?);
             continue;
         }
         // 备注
@@ -230,8 +230,32 @@ fn at_block_end(input: &str) -> bool {
     })
 }
 
+/// 分组块嵌套深度上限。未闭合块会让 `attempt` 回滚后逐行重试后缀，形成指数级回溯
+/// （50 行未闭合 `loop` 实测 10 秒未完成）；显式上限把复杂度限制在可控范围。
+const MAX_BLOCK_DEPTH: usize = 64;
+
+/// 判断当前位置是否明确以分组块关键字开头（带词边界）。
+///
+/// 与 flowchart 的子图同理：已确认是块时不能用 `attempt`，否则未闭合块会触发
+/// 逐行重试后缀的指数级回溯。
+fn looks_like_block(input: &str) -> bool {
+    const KWS: [&str; 7] = ["loop", "alt", "opt", "par", "critical", "break", "rect"];
+    let rest = input.trim_start_matches(|c: char| c.is_whitespace() || c == ';');
+    KWS.iter().any(|kw| {
+        rest.len() >= kw.len()
+            && rest[..kw.len()].eq_ignore_ascii_case(kw)
+            && rest[kw.len()..]
+                .chars()
+                .next()
+                .is_none_or(|c| c.is_whitespace() || c == ';' || c == '\n' || c == '\r')
+    })
+}
+
 /// 分组块：`loop label ... end`
-fn block_statement<'i>(input: &mut &'i str) -> PResult<'i, SequenceStatement> {
+fn block_statement<'i>(input: &mut &'i str, depth: usize) -> PResult<'i, SequenceStatement> {
+    if depth >= MAX_BLOCK_DEPTH {
+        return Err(winnow::error::InputError::at(*input));
+    }
     // 注意：`keyword` 要求关键字后紧跟空白/行尾，因此 `critical` 不会被
     // 更短的 `opt` 之类的前缀误匹配（winnow 的 `alt` 按序尝试）。
     let kind = alt((
@@ -274,7 +298,10 @@ fn block_statement<'i>(input: &mut &'i str) -> PResult<'i, SequenceStatement> {
             continue;
         }
         // 嵌套块
-        if let Some(SequenceStatement::Block(b)) = attempt(block_statement, input) {
+        if looks_like_block(input) {
+            let SequenceStatement::Block(b) = block_statement(input, depth + 1)? else {
+                unreachable!("looks_like_block 只匹配块关键字")
+            };
             branches
                 .last_mut()
                 .expect("branches 至少含首段")
@@ -304,8 +331,7 @@ fn block_statement<'i>(input: &mut &'i str) -> PResult<'i, SequenceStatement> {
         skip_line(input)?;
     }
 
-    // 消费 `end`
-    keyword("end").parse_next(input)?;
+    let _ = keyword("end").parse_next(input)?;
     consume_line(input)?;
 
     Ok(SequenceStatement::Block(SequenceBlock {

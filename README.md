@@ -23,10 +23,14 @@ let svg = render("flowchart TD\n    A[Start] --> B[End]", 800, 600)?;
 let png: Vec<u8> = render_png("pie\n    \"A\": 30\n    \"B\": 50", 600, 400)?;
 ```
 
-**Canvas semantics** (same as official Mermaid): `width` / `height` are upper
-bounds — oversized content is scaled down proportionally and never cropped;
-content that fits is never scaled up. Use `render_with_config` /
-`render_png_with_config` for custom background colors.
+**Canvas semantics**: for SVG (`render` / `render_with_config`), `width` /
+`height` are upper bounds — oversized content is scaled down proportionally and
+never cropped; content that fits is never scaled up.
+
+For PNG, `render_png` treats `width` / `height` as the **target raster size** and
+upscales content for resolution (unlike SVG). `render_png_with_config` keeps the
+default `upscale: false`; set `upscale: true` in `OutputConfig` to match
+`render_png`. Both APIs accept custom background colors.
 
 ## Documentation
 

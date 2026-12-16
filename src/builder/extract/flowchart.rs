@@ -8,9 +8,7 @@ use crate::{
     ast::{ArrowType, Flowchart, NodeShape},
     builder::ir::{
         self,
-        common::{
-            ArrowKind, ArrowSpec, EdgePriority, LabelSpec, LineKind, PortHint, PortSet, SizeHint,
-        },
+        common::{ArrowKind, ArrowSpec, LabelSpec, LineKind, PortHint, PortSet, SizeHint},
         shape::ShapeKind,
         unigraph::{EdgeKind, UGEdge, UGNode, Unigraph},
     },
@@ -89,11 +87,9 @@ fn flow_edge(e: &crate::ast::Edge, i: usize, direction: Option<crate::ast::Direc
         kind: EdgeKind::Flow,
         label_text: e.label.clone(),
         label: None,
-        priority: EdgePriority::Primary,
         routing_hint: ir::common::RoutingHint::Spline,
         arrow: map_arrow(&e.arrow_type),
         line_kind: map_line(&e.arrow_type),
-        repulsion: 1.0,
         cardinality: (None, None),
         cardinality_text: (None, None),
     }
@@ -179,13 +175,11 @@ pub fn extract_flowchart(fc: &Flowchart) -> DiagramResult<Unigraph> {
         };
         nodes.push(UGNode {
             id: id.to_string(),
-            kind: ir::common::NodeKind::Atom,
             role: ir::common::NodeRole::Atom,
             shape,
             label: ir::common::LabelOrMeasured::Spec(label),
             ports: PortSet::default(),
             size_hint: SizeHint::ByText,
-            constraint: ir::common::NodeConstraint::Free,
             detail: ir::common::NodeDetail::None,
         });
     };

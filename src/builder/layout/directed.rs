@@ -169,7 +169,6 @@ mod tests {
     fn mk_node(id: &str) -> UGNode {
         UGNode {
             id: id.to_string(),
-            kind: NodeKind::Atom,
             role: NodeRole::Atom,
             shape: crate::builder::ir::shape::ShapeKind::Rectangle,
             label: LabelOrMeasured::Spec(LabelSpec {
@@ -178,7 +177,6 @@ mod tests {
             }),
             ports: PortSet::default(),
             size_hint: SizeHint::default(),
-            constraint: NodeConstraint::default(),
             detail: NodeDetail::None,
         }
     }
@@ -193,14 +191,12 @@ mod tests {
             kind: EdgeKind::Flow,
             label_text: None,
             label: None,
-            priority: EdgePriority::Primary,
             routing_hint: RoutingHint::Orthogonal,
             arrow: ArrowSpec {
                 start: ArrowKind::None,
                 end: ArrowKind::Arrow,
             },
             line_kind: LineKind::Solid,
-            repulsion: 1.0,
             cardinality: (None, None),
             cardinality_text: (None, None),
         }

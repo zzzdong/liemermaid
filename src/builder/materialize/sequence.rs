@@ -93,7 +93,7 @@ pub(super) fn emit_sequence(items: &mut Vec<SceneItem>, gg: &Geograph) {
                 TextAlign::Center,
                 TextBaseline::Middle,
             );
-            let spans = label.spans.clone();
+            let spans = vec![RichSpan::new(label.text.clone(), ts.clone())];
             let position = place_text(
                 &label.layout,
                 &mut ts,
@@ -150,7 +150,7 @@ pub(super) fn emit_sequence(items: &mut Vec<SceneItem>, gg: &Geograph) {
                 TextAlign::Center,
                 TextBaseline::Middle,
             );
-            let spans = label.spans.clone();
+            let spans = vec![RichSpan::new(label.text.clone(), ts.clone())];
             let position = place_text(
                 &label.layout,
                 &mut ts,

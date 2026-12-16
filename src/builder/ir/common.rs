@@ -74,15 +74,6 @@ pub struct ResolvedPorts {
     pub right: lievisual::geometry::Point,
 }
 
-/// 边优先级：影响交叉优化权重与路由代价。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum EdgePriority {
-    #[default]
-    Primary,
-    Secondary,
-    Annotation,
-}
-
 /// 边路由提示：决定 EdgeRouter 选用的几何风格。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum RoutingHint {
@@ -118,6 +109,8 @@ pub enum ArrowKind {
     #[default]
     None,
     Arrow,
+    /// 开口箭头（sequence 的 `-)` / `--)`），与 class 依赖箭头共用几何。
+    Open,
     Circle,
     Cross,
 }
@@ -132,28 +125,6 @@ pub enum NodeRole {
     Subgraph,
     /// 时序图生命线（participant）。
     Lifeline,
-}
-
-/// 节点种类（布局拓扑层面）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum NodeKind {
-    #[default]
-    Atom,
-    Container,
-    Virtual,
-    Subgraph,
-}
-
-/// 节点尺寸约束。
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub enum NodeConstraint {
-    /// 最小尺寸，可压缩到该值以下则报错。
-    Min(Size),
-    /// 固定尺寸，不可压缩。
-    Fixed(Size),
-    /// 无约束。
-    #[default]
-    Free,
 }
 
 /// 尺寸提示：决定布局阶段如何确定节点包围盒。
